@@ -1,5 +1,5 @@
 /**
- * Phase 7 — real build-time content snapshots for crawlers (Vite SPA middle path).
+ * Phase 7 - real build-time content snapshots for crawlers (Vite SPA middle path).
  *
  * Full React SSR is intentionally not used. After `vite build`, this script copies
  * dist/index.html per SEO route and injects:
@@ -8,9 +8,9 @@
  *      placed before #root with semantic HTML from the same data modules the app uses
  *
  * Priority bodies (full page content for view-source / non-JS crawlers):
- *   - /services — packages + prices, process, FAQ, inquiry heading
- *   - /work/:slug — full case study sections
- *   - /guides/:slug — full guide sections
+ *   - /services - packages + prices, process, FAQ, inquiry heading
+ *   - /work/:slug - full case study sections
+ *   - /guides/:slug - full guide sections
  * Lighter summaries for /about, /projects, and most list pages. Home stays thin.
  *
  * Runtime: main.jsx removes #prerender-content (and [data-prerender]) after React
@@ -142,7 +142,7 @@ function aiPriceLine(pack) {
   return [pack.priceLabelUsd, pack.priceLabelInr].filter(Boolean).join(" · ");
 }
 
-/** Full Services page body: packages, process, FAQ, inquiry — visible in view-source. */
+/** Full Services page body: packages, process, FAQ, inquiry - visible in view-source. */
 function servicesFullBody() {
   const webBlocks = WEB_PACKAGES.map((pack) =>
     packageBlock(pack, { priceLine: webPriceLine(pack) }),
@@ -237,7 +237,7 @@ function guideFullBody(guide) {
 
 function routeExtraBody(path) {
   if (path === "/") {
-    // Home stays thin — brand + description in the article shell is enough.
+    // Home stays thin - brand + description in the article shell is enough.
     return `<p><a href="/services">${escapeHtml(PRIMARY_CTA.label)}</a> · <a href="/projects">View projects</a></p>`;
   }
 
@@ -246,7 +246,7 @@ function routeExtraBody(path) {
       .slice(0, 12)
       .map(
         (project) =>
-          `<li><strong>${escapeHtml(project.title)}</strong> — ${escapeHtml(
+          `<li><strong>${escapeHtml(project.title)}</strong> - ${escapeHtml(
             String(project.description || ""),
           )}${
             project.links?.preview
@@ -272,7 +272,7 @@ function routeExtraBody(path) {
       )
       .join("");
     return [
-      `<p><strong>${escapeHtml(aboutInfo.title)}</strong> — ${escapeHtml(aboutInfo.tagline)}</p>`,
+      `<p><strong>${escapeHtml(aboutInfo.title)}</strong> - ${escapeHtml(aboutInfo.tagline)}</p>`,
       bio,
       highlights ? `<h2>Highlights</h2><ul>${highlights}</ul>` : "",
       aboutInfo.email
@@ -313,7 +313,7 @@ function routeExtraBody(path) {
           .map(
             (item) =>
               `<li><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}${
-                item.detail ? ` — ${escapeHtml(item.detail)}` : ""
+                item.detail ? ` - ${escapeHtml(item.detail)}` : ""
               }</li>`,
           )
           .join("");
@@ -345,7 +345,7 @@ function routeExtraBody(path) {
     const items = certifications
       .map(
         (cert) =>
-          `<li><strong>${escapeHtml(cert.title)}</strong> — ${escapeHtml(cert.issuer)}</li>`,
+          `<li><strong>${escapeHtml(cert.title)}</strong> - ${escapeHtml(cert.issuer)}</li>`,
       )
       .join("");
     return `<h2>Credentials</h2><ul>${items}</ul>`;
@@ -372,7 +372,7 @@ function routeExtraBody(path) {
 function routeArticle(path, config) {
   const heading =
     path === "/"
-      ? "Aryan Dani — Freelance AI Engineer & Full-Stack Developer"
+      ? "Aryan Dani - Freelance AI Engineer & Full-Stack Developer"
       : path === "/services"
         ? SERVICES_HERO.headline
         : path.startsWith("/work/")

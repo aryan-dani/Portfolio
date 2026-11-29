@@ -54,7 +54,7 @@ function PhotoCarousel() {
 
   return (
     <div className="relative w-full">
-      {/* Main frame — manual navigation only (no auto-advance) */}
+      {/* Main frame - manual navigation only (no auto-advance) */}
       <div
         className="relative aspect-square border-4 border-outline bg-surface shadow-[8px_8px_0px_0px_var(--shadow-color)] overflow-hidden"
         style={{ userSelect: "none" }}

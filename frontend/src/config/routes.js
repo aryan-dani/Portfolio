@@ -58,7 +58,7 @@ export const PAGE_IMPORTS = {
   certifications: () => import("../pages/Certifications/Certifications"),
   skills: () => import("../pages/Skills/Skills"),
   about: () => import("../pages/About/About"),
-  // /contact redirects to /services#inquiry (see App.jsx Navigate) — no page bundle.
+  // /contact redirects to /services#inquiry (see App.jsx Navigate) - no page bundle.
   playground: () => import("../pages/Playground/Playground"),
   achievements: () => import("../pages/Achievements/Achievements"),
   guestbook: () => import("../pages/Guestbook/Guestbook"),

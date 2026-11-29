@@ -374,7 +374,7 @@ const CustomCursor = memo(function CustomCursor() {
     const onPointerDown = (e) => {
       if (e.button !== 0) return;
       if (!innerRef.current) return;
-      // Scale-only click feedback — no width/height WAAPI.
+      // Scale-only click feedback - no width/height WAAPI.
       clickScaleInnerRef.current = 0.55;
       if (cursorStateRef.current !== "text") {
         clickScaleOuterRef.current = 1.12;

@@ -65,7 +65,7 @@ export function SoundProvider({ children }) {
         return;
       }
 
-      // Hover / ambient: never create or resume — only play if already unlocked.
+      // Hover / ambient: never create or resume - only play if already unlocked.
       const ctx = getRunningContext();
       if (!ctx) return;
       playUiSound(ctx, masterRef, kind);
@@ -78,7 +78,7 @@ export function SoundProvider({ children }) {
       const next = !current;
       writeStorage(STORAGE_KEY, String(next));
       if (next) {
-        // Toggle is a user gesture — unlock immediately.
+        // Toggle is a user gesture - unlock immediately.
         queueMicrotask(() => {
           void unlockAudio({ allowDisabled: true });
         });

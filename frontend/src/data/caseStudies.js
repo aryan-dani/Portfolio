@@ -48,16 +48,16 @@ export const CASE_STUDIES = [
     slug: "utility",
     projectId: 13,
     title: "Utility",
-    oneLiner: "A live academic OS with document intelligence, RAG, auth, and study tools.",
-    stack: ["Next.js", "Supabase", "TypeScript", "Tailwind", "RAG"],
+    oneLiner: "A live academic OS with document intelligence, RAG, Firebase sign-in, Google Drive storage, and study tools.",
+    stack: ["Next.js", "Firebase", "Google Drive", "TypeScript", "Tailwind", "RAG"],
     live: "https://utilityos.tech",
     github: "https://github.com/aryan-dani/Utility",
     problem:
       "Students juggle notes, documents, timers, and GPA math across disconnected tools with little document intelligence.",
     approach:
-      "Utility ships a minimalist academic workspace: document ingestion and RAG, parallel indexing, Supabase auth and storage, a focus timer, GPA calculator, and study tools in one product students can open today.",
+      "Utility ships a minimalist academic workspace: document ingestion and RAG, parallel indexing, Firebase sign-in and Google Drive storage, a focus timer, GPA calculator, and study tools in one product students can open today.",
     architecture:
-      "Next.js and Tailwind frontend on Vercel, Supabase for auth and storage, and a document-intelligence path that retrieves over uploaded materials.",
+      "Next.js and Tailwind frontend on Vercel, Firebase for sign-in, Google Drive for document storage, and a document-intelligence path that retrieves over uploaded materials.",
     outcome: "Live product at utilityos.tech with auth, ingestion, and study tools open today.",
     retrospective: "",
   },
@@ -83,17 +83,17 @@ export const CASE_STUDIES = [
     slug: "fourth-clover",
     projectId: 1,
     title: "The Fourth Clover",
-    oneLiner: "A writing and editor product with drafts, comments, auth, and image upload.",
+    oneLiner: "A blogging platform and CSI MIT-WPU's editorial publication with drafts, comments, auth, and image upload.",
     stack: ["Next.js", "TypeScript", "Supabase", "Tailwind"],
     live: "https://thefourthclover.netlify.app/",
     github: "https://github.com/aryan-dani/The-Fourth-Clover",
     problem:
-      "Writers need a focused drafting surface with auto-save, comments, and auth without a heavy CMS.",
+      "Writers and student editors need a focused drafting and publishing surface with auto-save, comments, and auth without a heavy CMS.",
     approach:
-      "The Fourth Clover ships a minimalist blogging platform: real-time auto-save, threaded comments, Google OAuth, and Supabase Storage for images.",
+      "The Fourth Clover serves as both a minimalist blogging platform and CSI MIT-WPU's editorial site (Journal + CSI Tech Weekly): real-time auto-save, threaded comments, Google OAuth, and Supabase Storage for images.",
     architecture:
       "Next.js App Router, TypeScript, Supabase auth and storage, Tailwind, and React Hook Form.",
-    outcome: "Live writing product with drafts, comments, and an editing surface.",
+    outcome: "Live writing and editorial platform with drafts, comments, and a real editing surface.",
     retrospective: "",
   },
   {
@@ -104,7 +104,7 @@ export const CASE_STUDIES = [
       "Portfolio and brand collaboration hub for Pune-based UGC creator Siya Pawar, featuring D2C campaigns for Mokobara, PharmEasy, and California Burrito.",
     stack: ["Next.js", "TypeScript", "Tailwind CSS", "GSAP", "Lenis"],
     live: "https://www.heartsfromsiya.com",
-    liveAnchor: "Siya Pawar (@heartsfromsiya) — Pune UGC & Lifestyle Creator",
+    liveAnchor: "Siya Pawar (@heartsfromsiya) - Pune UGC & Lifestyle Creator",
     github: null,
     problem:
       "A UGC creator needed a branded site that shows selected reels, transparent rates, and a clear path for brand collaborations without a stiff agency template.",

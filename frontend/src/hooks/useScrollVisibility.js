@@ -48,7 +48,7 @@ export function useScrollVisibility({
       if (currentY <= topThreshold) {
         setVisible(true);
       } else if (Math.abs(delta) >= deltaThreshold) {
-        // Mid-page: hide on scroll-down only — never auto-reveal on scroll-up.
+        // Mid-page: hide on scroll-down only - never auto-reveal on scroll-up.
         if (delta > 0) setVisible(false);
         lastYRef.current = currentY;
       }

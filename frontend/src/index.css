@@ -134,7 +134,7 @@
   --text-body-md--font-weight: 400;
 }
 
-/* Space Grotesk has no 900 — remap Tailwind font-black to 700 */
+/* Space Grotesk has no 900 - remap Tailwind font-black to 700 */
 .font-black {
   font-weight: 700;
 }
@@ -274,7 +274,7 @@ html.theme-transitioning body {
   }
 }
 
-/* Catalog cards: pen-led construction — nothing appears until the cursor draws it */
+/* Catalog cards: pen-led construction - nothing appears until the cursor draws it */
 [data-build-card][data-build-phase] {
   --draw-top: 0%;
   --draw-right: 0%;
@@ -408,7 +408,7 @@ html.theme-transitioning body {
   visibility: visible;
 }
 
-/* Chaos mode: concurrent pens — reveal by attrs, never hide finished work */
+/* Chaos mode: concurrent pens - reveal by attrs, never hide finished work */
 [data-build-card][data-build-phase="chaos"]:not([data-framed]) {
   border-color: transparent !important;
   box-shadow: none !important;
@@ -1446,7 +1446,7 @@ html.motion-calm .animate-pulse-glow {
   inset: 0;
   z-index: 9999;
   opacity: 0.035;
-  /* Opacity-only grain — no mix-blend-mode (cheaper compositing) */
+  /* Opacity-only grain - no mix-blend-mode (cheaper compositing) */
   contain: strict;
 }
 
@@ -1499,7 +1499,7 @@ html.motion-calm .animate-pulse-glow {
     animation: none !important;
   }
 
-  /* Keep the role typewriter caret living — typing itself is JS, not CSS. */
+  /* Keep the role typewriter caret living - typing itself is JS, not CSS. */
   .typewriter__cursor {
     animation: blink-cursor 0.7s step-end infinite !important;
   }
@@ -1755,7 +1755,7 @@ html.site-stale footer {
   opacity: 1;
 }
 
-/* Kuro sleep — CSS breathe + single snore glyph (replaces Framer/setInterval) */
+/* Kuro sleep - CSS breathe + single snore glyph (replaces Framer/setInterval) */
 @keyframes kuro-breathe {
   0%,
   100% {

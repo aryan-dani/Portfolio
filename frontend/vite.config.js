@@ -15,7 +15,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,svg,woff2}"],
         navigateFallback: "/index.html",
-        // Never SPA-fallback static docs/assets — an iframe of /resume.pdf was
+        // Never SPA-fallback static docs/assets - an iframe of /resume.pdf was
         // getting index.html (X-Frame-Options: DENY) and showing a blank viewer.
         navigateFallbackDenylist: [
           /^\/api\//,
@@ -110,7 +110,7 @@ export default defineConfig({
           "vendor-router": ["react-router-dom"],
           "vendor-motion": ["framer-motion"],
           "vendor-lenis": ["lenis"],
-          // react-icons is intentionally excluded — it's tree-shakeable per icon set
+          // react-icons is intentionally excluded - it's tree-shakeable per icon set
           // (react-icons/fa, react-icons/hi, etc.) and Vite handles splitting correctly.
           "vendor-analytics": ["@vercel/analytics"],
         },

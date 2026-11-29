@@ -163,7 +163,7 @@ const PageLoader = memo(function PageLoader() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isLoading, skipLoader]);
 
-  // Phase 0: VIDEO PLAYBACK (Fullscreen & Unmuted) — skipped when reduced motion
+  // Phase 0: VIDEO PLAYBACK (Fullscreen & Unmuted) - skipped when reduced motion
   useEffect(() => {
     if (phase !== PHASES.VIDEO) return;
     if (!showIntro && !forceIntro) {
@@ -338,7 +338,7 @@ const PageLoader = memo(function PageLoader() {
 
           {/* Central Stage with mode="wait" for smooth crossfade */}
           <AnimatePresence mode="wait">
-            {/* STAGE 1: FULLSCREEN UNMUTED 16:9 MATCH-CUT VIDEO — not mounted when reduced motion */}
+            {/* STAGE 1: FULLSCREEN UNMUTED 16:9 MATCH-CUT VIDEO - not mounted when reduced motion */}
             {showVideoStage && (
               <motion.div
                 key="video-fullscreen-stage"

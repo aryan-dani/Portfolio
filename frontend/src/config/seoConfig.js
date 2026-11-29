@@ -311,7 +311,7 @@ export function buildBaseSchemas() {
  */
 export const SEO_CONFIG = {
   "/": {
-    title: "Hire Web Developer Pune | AI & Next.js — Aryan Dani",
+    title: "Hire Web Developer Pune | AI & Next.js - Aryan Dani",
     description:
       "Hire a freelance web developer in Pune for business sites and MVPs from INR 8,000, plus optional RAG chatbots and Next.js apps. Fixed quotes after a written brief.",
     keywords:
@@ -326,7 +326,7 @@ export const SEO_CONFIG = {
       const schemas = [
         buildBreadcrumbs("Home", "/"),
         buildWebPage(
-          "Hire Web Developer Pune | AI & Next.js — Aryan Dani",
+          "Hire Web Developer Pune | AI & Next.js - Aryan Dani",
           "Hire a freelance web developer in Pune for sites and MVPs, plus optional AI and RAG tools.",
           "/"
         ),
@@ -530,7 +530,7 @@ export const SEO_CONFIG = {
   "/certifications": {
     title: "Certifications - Aryan Dani | AI & Cloud Credentials",
     description:
-      "Certifications earned by Aryan Dani across AI, cloud, and web — NPTEL Elite, FutureSkills Prime Gold, Google Cloud, and IBM.",
+      "Certifications earned by Aryan Dani across AI, cloud, and web - NPTEL Elite, FutureSkills Prime Gold, Google Cloud, and IBM.",
     keywords:
       "Aryan Dani certifications, AI certifications, cloud certifications, Google certifications, developer credentials",
     canonical: `${SITE_URL}/certifications`,
@@ -603,7 +603,7 @@ export const SEO_CONFIG = {
   "/about": {
     title: "About Aryan Dani - AI Engineer, Full Stack Developer, Pune",
     description:
-      "About Aryan Dani — AI engineer and full-stack developer in Pune. MIT-WPU student focused on ML, computer vision, generative AI, and the web.",
+      "About Aryan Dani - AI engineer and full-stack developer in Pune. MIT-WPU student focused on ML, computer vision, generative AI, and the web.",
     keywords:
       "Aryan Dani, Aryan Dani developer, Aryan Dani AI, AI Engineer Pune, MIT WPU AI student, Full Stack Developer India",
     canonical: `${SITE_URL}/about`,

@@ -2,7 +2,7 @@ import { memo } from "react";
 
 /**
  * Evidence emphasis for numbers and short proof phrases.
- * Plain heavy weight — the highlighter treatment was retired.
+ * Plain heavy weight - the highlighter treatment was retired.
  */
 const Mark = memo(function Mark({ children, className = "" }) {
   return (

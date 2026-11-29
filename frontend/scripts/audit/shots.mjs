@@ -2,10 +2,10 @@
  * Visual verification screenshots against a running server.
  * Usage: node scripts/audit/shots.mjs [baseUrl] [set]
  *   set = all | static | intro | grounded | header
- *   static   — fold and full-page shots of the main pages, desktop and phone
- *   intro    — the default film intro, in real time
- *   grounded — the Grounded intro (?intro=v2), frame by frame in slow motion
- *   header   — the navbar at every desktop width, with fit measurements
+ *   static   - fold and full-page shots of the main pages, desktop and phone
+ *   intro    - the default film intro, in real time
+ *   grounded - the Grounded intro (?intro=v2), frame by frame in slow motion
+ *   header   - the navbar at every desktop width, with fit measurements
  * Output: %TEMP%/portfolio-verify, or SHOTS_OUT.
  */
 import { chromium } from "playwright";

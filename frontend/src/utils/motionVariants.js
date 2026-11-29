@@ -61,7 +61,7 @@ export const itemVariants = {
 /** Card variant - alias of itemVariants for grid children */
 export const cardVariants = itemVariants;
 
-/** Route/page transition — enter-only opacity fade (no x/y exit). */
+/** Route/page transition - enter-only opacity fade (no x/y exit). */
 export const pageVariants = {
   initial: { opacity: 0 },
   animate: {

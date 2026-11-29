@@ -1,5 +1,5 @@
 /**
- * Portfolio audit — reproduces key Phase 0 budgets against a running preview server.
+ * Portfolio audit - reproduces key Phase 0 budgets against a running preview server.
  * Usage: npm run preview (separate terminal) then npm run audit
  */
 import { chromium } from "playwright";
@@ -22,7 +22,7 @@ const results = {};
 function check(name, ok, detail) {
   results[name] = { ok, detail };
   if (!ok) failures.push(`${name}: ${detail}`);
-  console.log(ok ? "PASS" : "FAIL", name, "—", detail);
+  console.log(ok ? "PASS" : "FAIL", name, "-", detail);
 }
 
 async function main() {
@@ -102,7 +102,7 @@ async function main() {
       }
       return Math.round(total);
     });
-    // Soft check — first visit with intro is heavier; this is returning visitor
+    // Soft check - first visit with intro is heavier; this is returning visitor
     check(
       "returningHomeTransferKb",
       kb <= budgets.firstVisitHomeTransferKb * 2,

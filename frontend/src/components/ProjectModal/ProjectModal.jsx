@@ -41,7 +41,7 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
         exit="exit"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Sticky close — inset so it isn't glued to the modal corner */}
+        {/* Sticky close - inset so it isn't glued to the modal corner */}
         <div className="sticky top-0 z-50 w-full flex justify-end h-0 pointer-events-none">
           <button
             className="pointer-events-auto m-3 md:m-4 bg-surface text-on-surface border-4 border-outline w-11 md:w-12 h-11 md:h-12 flex items-center justify-center text-lg md:text-xl shadow-[4px_4px_0_0_var(--shadow-color)] hover:bg-primary-container hover:text-on-primary-container hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all cursor-none"

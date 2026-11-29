@@ -52,7 +52,7 @@ function fileMtimeDate(...relativePaths) {
       const mtimeMs = statSync(path.join(ROOT, relativePath)).mtimeMs;
       if (mtimeMs > latest) latest = mtimeMs;
     } catch {
-      /* missing file — skip */
+      /* missing file - skip */
     }
   }
   return latest ? new Date(latest).toISOString().slice(0, 10) : null;

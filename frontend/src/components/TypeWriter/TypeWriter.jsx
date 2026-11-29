@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, memo } from "react";
 
 /**
- * Role typewriter — plain timers (no Framer Motion).
+ * Role typewriter - plain timers (no Framer Motion).
  * Under prefers-reduced-motion, shows the first string statically.
  */
 const TypeWriter = memo(function TypeWriter({

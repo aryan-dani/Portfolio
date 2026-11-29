@@ -58,14 +58,14 @@ export function SiteIdleProvider({ children }) {
       staleTimer = window.setTimeout(() => setPhase((p) => Math.max(p, 3)), STALE_IDLE_MS);
     };
 
-    /** General site activity (Kuro sleep / stale) — does not re-show chrome. */
+    /** General site activity (Kuro sleep / stale) - does not re-show chrome. */
     const bumpActivity = () => {
       setPhase(0);
       armActivityIdle();
     };
 
     /**
-     * Explicit chrome reveal — top of page, top edge, or dock edge only.
+     * Explicit chrome reveal - top of page, top edge, or dock edge only.
      * Also counts as activity.
      */
     const wakeChrome = () => {

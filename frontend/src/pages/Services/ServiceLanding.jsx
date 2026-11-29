@@ -76,7 +76,7 @@ const ServiceLanding = memo(function ServiceLanding() {
 
       <Reveal>
         <Section aria-labelledby="landing-process-heading">
-          <SectionHeading id="landing-process-heading" eyebrow="01 — Process" title="How we work" />
+          <SectionHeading id="landing-process-heading" eyebrow="01 - Process" title="How we work" />
           <ol className="list-none flex flex-col gap-3 font-body-md text-sm md:text-base leading-snug max-w-3xl">
             {landing.process.map((step, index) => (
               <li key={step} className="flex gap-3 border-l-2 border-outline pl-4">
@@ -95,7 +95,7 @@ const ServiceLanding = memo(function ServiceLanding() {
           <Section aria-labelledby="landing-packages-heading">
             <SectionHeading
               id="landing-packages-heading"
-              eyebrow="02 — Packages"
+              eyebrow="02 - Packages"
               title="Matching packages"
             />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -118,7 +118,7 @@ const ServiceLanding = memo(function ServiceLanding() {
       {caseStudies.length > 0 ? (
         <Reveal>
           <Section aria-labelledby="landing-work-heading">
-            <SectionHeading id="landing-work-heading" eyebrow="03 — Work" title="Related case studies" />
+            <SectionHeading id="landing-work-heading" eyebrow="03 - Work" title="Related case studies" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {caseStudies.map((study) => (
                 <Link
@@ -141,7 +141,7 @@ const ServiceLanding = memo(function ServiceLanding() {
 
       <Reveal>
         <Section aria-labelledby="landing-faq-heading">
-          <SectionHeading id="landing-faq-heading" eyebrow="04 — FAQ" title="Questions" />
+          <SectionHeading id="landing-faq-heading" eyebrow="04 - FAQ" title="Questions" />
           <dl className="flex flex-col gap-5 max-w-3xl">
             {landing.faq.map((item) => (
               <div key={item.q} className="border-b border-outline-variant pb-4">

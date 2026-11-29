@@ -315,7 +315,7 @@ function BootIntro() {
   return null;
 }
 
-// Outer providers — no router dependency (safe to wrap Router itself)
+// Outer providers - no router dependency (safe to wrap Router itself)
 const OuterProviders = composeProviders(ThemeProvider, SmoothScrollProvider, SoundProvider, ToastProvider);
 
 function App() {

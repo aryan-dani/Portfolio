@@ -1,5 +1,5 @@
 /**
- * composeProviders — flattens a deep stack of context providers into one component.
+ * composeProviders - flattens a deep stack of context providers into one component.
  *
  * Usage:
  *   const AppProviders = composeProviders(ThemeProvider, SoundProvider, ToastProvider);

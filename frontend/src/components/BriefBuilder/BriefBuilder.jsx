@@ -172,7 +172,7 @@ const BriefBuilder = memo(function BriefBuilder({ className = "" }) {
         })}
       </div>
 
-      {/* Reserved height — zero layout shift while agents fill */}
+      {/* Reserved height - zero layout shift while agents fill */}
       <div
         className="border-4 border-outline bg-surface p-4 md:p-5 shadow-[6px_6px_0_0_var(--shadow-color)] min-h-[280px] md:min-h-[300px] flex flex-col gap-3"
         aria-live="polite"
@@ -182,7 +182,7 @@ const BriefBuilder = memo(function BriefBuilder({ className = "" }) {
         </p>
         {!chip ? (
           <p className="font-body-md text-sm md:text-base text-text-muted leading-snug">
-            Pick a chip. Four agents draft scope, stack, timeline, and price from real packages —
+            Pick a chip. Four agents draft scope, stack, timeline, and price from real packages -
             under three seconds.
           </p>
         ) : (

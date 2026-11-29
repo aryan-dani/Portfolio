@@ -1,7 +1,7 @@
 import { Component } from "react";
 
 /**
- * React Error Boundary — catches render errors in the subtree and
+ * React Error Boundary - catches render errors in the subtree and
  * shows a fallback UI instead of crashing the entire app.
  *
  * Use to wrap lazy-loaded pages so a single bad route doesn't

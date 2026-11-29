@@ -55,7 +55,7 @@ export const BRIEF_CHIPS = [
     label: "Web app / SaaS",
     projectType: "Web app / MVP",
     scope:
-      "Product MVP with auth, dashboard, and a backend — not just a brochure site.",
+      "Product MVP with auth, dashboard, and a backend - not just a brochure site.",
     stack: "Next.js · FastAPI or Node · PostgreSQL · Auth",
     timeline: WEB_APP.timeline,
     priceLabel: formatWebPackagePrice(WEB_APP, "INR"),

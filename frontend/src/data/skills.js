@@ -126,8 +126,8 @@ export const skills = {
       icon: "SiSupabase",
       level: 58,
       description:
-        "Open-source Firebase alternative - PostgreSQL database, auth, row-level security, and storage. Used in The Fourth Clover and Utility.",
-      projectIds: [1, 13],
+        "Open-source Firebase alternative - PostgreSQL database, auth, row-level security, and storage. Used in The Fourth Clover.",
+      projectIds: [1],
     },
     {
       id: "firebase",
@@ -135,8 +135,8 @@ export const skills = {
       icon: "SiFirebase",
       level: 48,
       description:
-        "Google's app platform for auth (Google Sign-In) and Firestore real-time database. Powers Democrazy's progress tracking.",
-      projectIds: [12],
+        "Google's app platform for auth (Google Sign-In) and Firestore real-time database. Powers Utility's sign-in and Democrazy's progress tracking.",
+      projectIds: [12, 13],
     },
     {
       id: "mongodb",
@@ -227,7 +227,7 @@ export const skills = {
       icon: "FaBrain",
       level: 62,
       description:
-        "Retrieval-Augmented Generation for grounding LLM responses in domain documents — Utility indexing, Ishani chat, and Prism role-filtered hybrid retrieval.",
+        "Retrieval-Augmented Generation for grounding LLM responses in domain documents - Utility indexing, Ishani chat, and Prism role-filtered hybrid retrieval.",
       projectIds: [13, 14, 19],
     },
     {
@@ -364,7 +364,7 @@ export const skills = {
       icon: "SiRust",
       level: 48,
       description:
-        "Systems language for secure local services — powers Aegis vault crypto, key derivation, and the Tauri backend shell.",
+        "Systems language for secure local services - powers Aegis vault crypto, key derivation, and the Tauri backend shell.",
       projectIds: [17],
     },
     {

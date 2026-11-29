@@ -1,4 +1,4 @@
-/** Research papers — add new entries here; the Research page renders them as a card grid. */
+/** Research papers - add new entries here; the Research page renders them as a card grid. */
 export const researchPapers = [
   {
     id: "threat-detection",
@@ -34,7 +34,7 @@ export const researchPapers = [
       "Angular",
     ],
     abstract:
-      "Current surveillance systems struggle with low threat-detection accuracy, high false-alarm rates, and operator fatigue. We propose an adaptive multi-modal framework that routes each input to the right model — YOLOv11 for real-time weapon detection in video, EfficientNetV2 for X-ray weapon/non-weapon classification — then surfaces alerts through an Angular operator console. Trained on knives, pistols, guns, and X-ray scans (augmented with GAN synthetic data), the system reaches strong real-time detection performance and near-perfect X-ray accuracy while keeping the pipeline computationally practical for security workflows.",
+      "Current surveillance systems struggle with low threat-detection accuracy, high false-alarm rates, and operator fatigue. We propose an adaptive multi-modal framework that routes each input to the right model - YOLOv11 for real-time weapon detection in video, EfficientNetV2 for X-ray weapon/non-weapon classification - then surfaces alerts through an Angular operator console. Trained on knives, pistols, guns, and X-ray scans (augmented with GAN synthetic data), the system reaches strong real-time detection performance and near-perfect X-ray accuracy while keeping the pipeline computationally practical for security workflows.",
     highlights: [
       {
         label: "YOLOv11 mAP@0.5",
@@ -68,7 +68,7 @@ export const researchPapers = [
       },
       {
         title: "Results",
-        body: "YOLOv11 reports mAP 0.960 at IoU 0.5 and 0.880 at IoU 0.75 across weapon classes. EfficientNetV2 reaches 99.44% accuracy (99.0% weapon / 99.4% non-weapon scans) with a low false-positive rate — suitable for high-throughput screening contexts.",
+        body: "YOLOv11 reports mAP 0.960 at IoU 0.5 and 0.880 at IoU 0.75 across weapon classes. EfficientNetV2 reaches 99.44% accuracy (99.0% weapon / 99.4% non-weapon scans) with a low false-positive rate - suitable for high-throughput screening contexts.",
       },
       {
         title: "Impact",
@@ -78,7 +78,7 @@ export const researchPapers = [
   },
 ];
 
-/** @deprecated Prefer researchPapers — kept for any one-off imports. */
+/** @deprecated Prefer researchPapers - kept for any one-off imports. */
 export const researchPaper = researchPapers[0];
 
 export function getResearchPaperById(id) {

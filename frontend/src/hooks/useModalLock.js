@@ -34,7 +34,7 @@ export function useModalLock(isOpen, onClose) {
 
       if (reducedCount === 0) {
         html.removeAttribute(lockAttr);
-        // Always reset to empty string — avoids restoring stale "hidden" values
+        // Always reset to empty string - avoids restoring stale "hidden" values
         // captured by a previously-open nested modal.
         body.style.overflow = "";
         html.style.overflow = "";

@@ -998,7 +998,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         );
         await delay(120);
         if (!stillActive()) return;
-        // One smooth arc into Kuro — no stepped hops.
+        // One smooth arc into Kuro - no stepped hops.
         const peak = {
           x: from.x + (kuro.x - from.x) * 0.45,
           y: Math.min(from.y, kuro.y) - 48,
@@ -1519,7 +1519,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
 
   useEffect(() => {
     if (!eligible || !enabled) return undefined;
-    // Already played this tab session — show finished cards, never auto-replay on menu nav.
+    // Already played this tab session - show finished cards, never auto-replay on menu nav.
     if (sessionStorage.getItem(storageKeyFor(storageKey))) {
       revealAll(resolveScope());
       return undefined;

@@ -1,11 +1,11 @@
-# Phase 8 — Field data review
+# Phase 8 - Field data review
 
 ## Lab budgets
 
 Run local performance checks before / after visual or route changes:
 
-- `npm run audit` — Lighthouse-style lab budgets
-- `npm run audit:trace` — deeper trace / attribution when a budget regresses
+- `npm run audit` - Lighthouse-style lab budgets
+- `npm run audit:trace` - deeper trace / attribution when a budget regresses
 
 ## Funnel events
 

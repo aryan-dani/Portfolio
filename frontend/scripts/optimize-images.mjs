@@ -67,9 +67,9 @@ async function main() {
   const top = images.slice(0, 15);
   const totalBytes = images.reduce((sum, img) => sum + img.bytes, 0);
 
-  console.log("\nPortfolio image audit (stub — no files rewritten)\n");
+  console.log("\nPortfolio image audit (stub - no files rewritten)\n");
   console.log(`Found ${images.length} images under public/ (${formatBytes(totalBytes)} total)`);
-  console.log(`sharp available: ${sharpAvailable ? "yes" : "no — install to enable conversion"}`);
+  console.log(`sharp available: ${sharpAvailable ? "yes" : "no - install to enable conversion"}`);
   console.log("\nLargest images:");
   for (const img of top) {
     const hint = img.ext === ".avif" ? "" : "  → recommend AVIF";
@@ -81,7 +81,7 @@ Recommendations:
   1. Convert JPEG/PNG heroes and project covers to AVIF (keep originals as fallback).
   2. Cap display sizes via ProgressiveImage width/height + sizes attributes.
   3. Re-run this script after conversion to confirm size wins.
-  4. When ready for automated conversion, extend this script with sharp — do not
+  4. When ready for automated conversion, extend this script with sharp - do not
      mass-rewrite until sharp is a project dependency and output paths are reviewed.
 `);
 }

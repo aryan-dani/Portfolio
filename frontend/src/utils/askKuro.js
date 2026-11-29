@@ -23,7 +23,7 @@ export function kuroVoiceError(error) {
     msg.includes("not configured") ||
     msg.includes("groq_api_key")
   ) {
-    // 503 from chat API can mean missing key OR upstream busy — prefer key hint only for config copy.
+    // 503 from chat API can mean missing key OR upstream busy - prefer key hint only for config copy.
     if (msg.includes("not configured") || msg.includes("groq_api_key")) {
       return "My brain key is missing. Add GROQ_API_KEY in .env.local and restart the server.";
     }

@@ -35,7 +35,7 @@ const menuItemVariants = {
  exit: { opacity: 0, x: 20 }
 };
 
-// Fix #7: Shared mobile nav class function — eliminates verbatim duplication across Home + nav items
+// Fix #7: Shared mobile nav class function - eliminates verbatim duplication across Home + nav items
 const mobileNavClass = ({ isActive }) =>
  `block w-full text-center py-3 px-4 border-4 transition-all ${
  isActive
@@ -81,7 +81,7 @@ function Header() {
  deltaThreshold: 16,
  });
  const { wake } = useSiteIdleState();
- // Keep the top navbar always mounted — hiding it leaves the page looking unfinished.
+ // Keep the top navbar always mounted - hiding it leaves the page looking unfinished.
  // Only scroll-hide applies (mid-page scroll down); idle hide is for the dock only.
  const showChrome = isVisible;
  useInertWhenHidden(navRef, !showChrome);

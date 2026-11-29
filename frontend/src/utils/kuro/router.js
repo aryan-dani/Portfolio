@@ -31,7 +31,7 @@ const INTENTS = [...chatIntents, ...serviceIntents, ...contentIntents];
 /** No em or en dashes in Kuro copy (house style), even when data strings contain them. */
 function sanitize(text) {
   return String(text ?? "")
-    .replace(/\u2014/g, " - ")
+    .replace(/-/g, " - ")
     .replace(/\u2013/g, "-")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/ {2,}/g, " ")

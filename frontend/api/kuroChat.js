@@ -33,7 +33,7 @@ function cleanApiKey(value) {
 export function sanitizeKuroText(text) {
   if (typeof text !== "string") return "";
   return text
-    .replace(/\u2014/g, " - ")
+    .replace(/-/g, " - ")
     .replace(/\u2013/g, "-")
     .replace(/\s+-\s+/g, " - ")
     .replace(/[ \t]+\n/g, "\n")

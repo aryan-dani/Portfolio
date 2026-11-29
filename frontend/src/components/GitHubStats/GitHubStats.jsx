@@ -165,7 +165,7 @@ const GitHubStats = memo(function GitHubStats() {
       {failed && !loading && (
         <div className="border-4 border-dashed border-outline-variant p-6 text-center bg-surface-variant">
           <p className="font-body-md text-sm text-text-muted">
-            GitHub stats are temporarily unavailable — usually a rate limit. Add <code className="font-mono text-xs">GITHUB_TOKEN</code> to your env vars, restart the dev server, and try again in a few minutes.
+            GitHub stats are temporarily unavailable - usually a rate limit. Add <code className="font-mono text-xs">GITHUB_TOKEN</code> to your env vars, restart the dev server, and try again in a few minutes.
           </p>
         </div>
       )}
@@ -187,10 +187,10 @@ const GitHubStats = memo(function GitHubStats() {
               }
             >
               <div className="p-4 md:p-5 grid grid-cols-2 gap-4 md:gap-5 content-stretch">
-                <StatTile label="Public repos" value={user?.publicRepos ?? "—"} />
-                <StatTile label="Followers" value={user?.followers ?? "—"} />
-                <StatTile label="Stars earned" value={totals?.stars?.toLocaleString() ?? "—"} />
-                <StatTile label="Following" value={user?.following ?? "—"} />
+                <StatTile label="Public repos" value={user?.publicRepos ?? "-"} />
+                <StatTile label="Followers" value={user?.followers ?? "-"} />
+                <StatTile label="Stars earned" value={totals?.stars?.toLocaleString() ?? "-"} />
+                <StatTile label="Following" value={user?.following ?? "-"} />
               </div>
             </GHCard>
 
