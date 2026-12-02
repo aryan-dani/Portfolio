@@ -211,7 +211,7 @@ for (const [message] of [...CASES, ...TYPO_CASES]) {
   const result = route(message);
   everyReply.push([message, result]);
   ok(typeof result.reply === "string" && result.reply.length > 0, `"${message}" empty reply`);
-  ok(!/[\u2013-]/.test(result.reply), `"${message}" reply contains an em/en dash`);
+  ok(!/[\u2013\u2014]/.test(result.reply), `"${message}" reply contains an em/en dash`);
   ok(!/undefined|NaN|\[object/.test(result.reply), `"${message}" reply has a template leak: ${result.reply}`);
   for (const action of result.actions) {
     ok(KNOWN_ACTIONS.has(action.type), `"${message}" unknown action type ${action.type}`);

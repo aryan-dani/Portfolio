@@ -19,8 +19,21 @@ const OnboardingHint = memo(function OnboardingHint() {
     if (isTouchOrCoarsePointer()) return undefined;
     const dismissed = localStorage.getItem(STORAGE_KEY) === "true";
     if (dismissed) return undefined;
-    const timer = setTimeout(() => setIsVisible(true), 1800);
-    return () => clearTimeout(timer);
+
+    let timer = 0;
+    const tryShow = () => {
+      if (
+        document.querySelector(".gi, .swarm-agent-node, .toast") ||
+        document.documentElement.classList.contains("portfolio-modal-open")
+      ) {
+        timer = window.setTimeout(tryShow, 2600);
+        return;
+      }
+      setIsVisible(true);
+    };
+
+    timer = window.setTimeout(tryShow, 6500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const dismiss = () => {

@@ -56,6 +56,8 @@ const COMMAND_HELP = [
   ["neofetch", "System info card"],
   ["coffee", "Request coffee"],
   ["konami", "Hint at a secret code"],
+  ["crew / swarm", "Summon or dock the 4-cursor companion crew"],
+  ["csi", "Open details for CSI MIT-WPU Website (w/ Tanish & Darshan)"],
   ["devmode", "Toggle dev HUD hint"],
   ["sudo hire-me", "Print employment contract"],
 ];
@@ -510,6 +512,26 @@ function Playground() {
           ...prev,
           { text: "↑ ↑ ↓ ↓ ← → ← → B A  -  or press Ctrl+Alt+H", type: "info" },
         ]);
+        break;
+
+      case "crew":
+      case "swarm":
+        window.dispatchEvent(new CustomEvent("portfolio:toggle-crew-swarm"));
+        setHistory((prev) => [
+          ...prev,
+          { text: "Toggled 4-cursor crew (Aryan, Kuro, Ishani, Mayhem). Press Esc or Ctrl+Alt+S anytime.", type: "success" },
+        ]);
+        break;
+
+      case "csi":
+        setHistory((prev) => [
+          ...prev,
+          { text: "CSI MIT-WPU Official Platform - https://csimitwpu.com/", type: "info" },
+          { text: "  Built by Aryan Dani, Tanish Bhavsar & Darshan Nayak.", type: "text" },
+          { text: "  React 19, Vite, TypeScript, Tailwind CSS, Supabase R&I Portal, Debate Hub.", type: "text" },
+          { text: "Opening case study /work/csi-mitwpu...", type: "success" },
+        ]);
+        setTimeout(() => navigate("/work/csi-mitwpu"), 900);
         break;
 
       case "devmode":

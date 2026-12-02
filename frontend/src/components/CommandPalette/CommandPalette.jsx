@@ -127,6 +127,8 @@ function CommandPalette() {
         toggleTheme();
       } else if (cmd.action === "COPY_EMAIL") {
         navigator.clipboard?.writeText(aboutInfo.email);
+      } else if (cmd.action === "TOGGLE_CREW_SWARM") {
+        window.dispatchEvent(new CustomEvent("portfolio:toggle-crew-swarm"));
       } else if (cmd.isExternal) {
         window.open(cmd.action, "_blank", "noopener,noreferrer");
       } else {

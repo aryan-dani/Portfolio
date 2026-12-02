@@ -16,4 +16,5 @@ export const staticNavCommands = [
   })),
   { id: "action-theme", label: "Toggle Theme", action: "TOGGLE_THEME", type: "action", icon: HiOutlineColorSwatch },
   { id: "action-email", label: "Copy Email", action: "COPY_EMAIL", type: "action", icon: HiOutlineLink, keywords: "contact hire email" },
+  { id: "action-crew", label: "Summon / Dock 4-Cursor Crew Swarm (Ctrl+Alt+S)", action: "TOGGLE_CREW_SWARM", type: "action", icon: HiOutlineColorSwatch, keywords: "swarm cursors aryan kuro ishani mayhem crew" },
 ];

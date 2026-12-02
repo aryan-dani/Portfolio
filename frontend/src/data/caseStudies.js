@@ -97,6 +97,26 @@ export const CASE_STUDIES = [
     retrospective: "",
   },
   {
+    slug: "csi-mitwpu",
+    projectId: 21,
+    title: "CSI MIT-WPU Website",
+    oneLiner:
+      "Official web platform, R&I Wing portal, and Technovision Debate Hub for CSI MIT-WPU, co-built with Tanish Bhavsar and Darshan Nayak.",
+    stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Supabase", "Motion", "Lenis"],
+    live: "https://csimitwpu.com/",
+    liveAnchor: "CSI MIT-WPU (csimitwpu.com)",
+    github: null,
+    problem:
+      "Student tech chapters often settle for static template pages that disconnect public showcase content from day-to-day club operations like research mentorship tracking and live techfest events.",
+    approach:
+      "Co-engineered with Tanish Bhavsar and Darshan Nayak in a Swiss editorial and code-native aesthetic: collaborative multiplayer cursors assemble home blocks on scroll alongside interactive canvas code fields, sticker trails, and keyboard-first navigation.",
+    architecture:
+      "React 19 + Vite frontend with TypeScript modules, Motion animations, and Lenis smooth scroll; a Supabase Auth + PostgreSQL R&I portal routed through /api/rni on Vercel; live Technovision Debate Hub; and build-time SEO prerendering with llms.txt and ard.json.",
+    outcome:
+      "Production chapter hub live at https://csimitwpu.com/ supporting 129+ members, 20+ events, research tracking, and Technovision competitions. Private chapter repository.",
+    retrospective: "",
+  },
+  {
     slug: "siya-portfolio",
     projectId: 20,
     title: "Siya's Portfolio",

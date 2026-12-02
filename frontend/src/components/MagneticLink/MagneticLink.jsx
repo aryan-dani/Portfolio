@@ -13,8 +13,11 @@ function MagneticLink({ to, className, children, trackLabel }) {
     const rect = ref.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const dx = (e.clientX - cx) * 0.25;
-    const dy = (e.clientY - cy) * 0.25;
+    // Cap magnetic displacement so wide grid cards never cross column gutters onto siblings
+    const maxX = rect.width > 240 ? 3 : 10;
+    const maxY = rect.height > 90 ? 3 : 6;
+    const dx = Math.max(-maxX, Math.min(maxX, (e.clientX - cx) * 0.2));
+    const dy = Math.max(-maxY, Math.min(maxY, (e.clientY - cy) * 0.2));
     setOffset({ x: dx, y: dy });
   }, []);
 

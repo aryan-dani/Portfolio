@@ -107,9 +107,9 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
                     event.preventDefault();
                     openSiteBrowser({ url: project.links.preview, title: project.title });
                   }}
-                  className="flex-1 lg:flex-none bg-primary-container text-on-primary-container border-4 border-outline px-6 py-3 font-headline-md  flex items-center justify-center gap-3 shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all cursor-none text-xs sm:text-sm md:text-base"
+                  className="flex-1 min-w-0 max-w-full overflow-hidden lg:flex-none bg-primary-container text-on-primary-container border-4 border-outline px-6 py-3 font-headline-md  flex items-center justify-center gap-3 shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all cursor-none text-xs sm:text-sm md:text-base"
                 >
-                  <span className={project.liveAnchor ? "max-w-[280px] truncate" : ""}>
+                  <span className={project.liveAnchor ? "max-w-[260px] truncate min-w-0" : ""}>
                     {project.liveAnchor ? project.liveAnchor : "Live"}
                   </span>
                   <FaEye className="shrink-0" />

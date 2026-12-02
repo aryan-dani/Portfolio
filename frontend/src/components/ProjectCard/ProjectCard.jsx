@@ -70,7 +70,7 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
           <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-[var(--color-primary-container)] opacity-0 group-hover:opacity-10 transition-opacity duration-500 pointer-events-none z-[1]" />
         </div>
 
-        <div className="p-6 md:p-7 flex flex-col grow">
+        <div className="p-6 md:p-7 flex flex-col grow min-w-0">
           <h3
             data-build-part="title"
             className="font-headline-md text-xl md:text-2xl text-on-surface  mb-3"
@@ -85,7 +85,7 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
             {project.description}
           </p>
 
-          <div data-build-part="meta" className="flex flex-col grow gap-4">
+          <div data-build-part="meta" className="flex flex-col grow gap-4 min-w-0">
             <ul className="flex flex-wrap gap-2" aria-label={`${project.title} stack`}>
               {visibleTags.map((tag) => (
                 <li
@@ -103,7 +103,7 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
             </ul>
 
             <div
-              className="flex gap-3 border-t-4 border-outline pt-5 mt-auto"
+              className="flex gap-3 border-t-4 border-outline pt-5 mt-auto min-w-0"
               onClick={(e) => e.stopPropagation()}
             >
               {project.links?.preview && (
@@ -118,9 +118,9 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
                     event.preventDefault();
                     openSiteBrowser({ url: project.links.preview, title: project.title });
                   }}
-                  className="flex-1 bg-primary-container text-on-primary-container border-4 border-outline text-center py-2 md:py-3 font-label-bold text-xs sm:text-sm  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex justify-center items-center gap-2 cursor-none px-2"
+                  className="flex-1 min-w-0 overflow-hidden bg-primary-container text-on-primary-container border-4 border-outline text-center py-2 md:py-3 font-label-bold text-xs sm:text-sm  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex justify-center items-center gap-2 cursor-none px-2.5"
                 >
-                  <FaEye className="shrink-0" /> <span className={project.liveAnchor ? "truncate" : ""}>{project.liveAnchor || "Live"}</span>
+                  <FaEye className="shrink-0" /> <span className="truncate min-w-0">{project.liveAnchor || "Live"}</span>
                 </a>
               )}
               {project.links?.github && (
@@ -128,9 +128,9 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
                   href={project.links.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 bg-surface text-on-surface border-4 border-outline text-center py-2 md:py-3 font-label-bold text-sm  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-surface-variant transition-all flex justify-center items-center gap-2 cursor-none"
+                  className="flex-1 min-w-0 overflow-hidden bg-surface text-on-surface border-4 border-outline text-center py-2 md:py-3 font-label-bold text-sm  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-surface-variant transition-all flex justify-center items-center gap-2 cursor-none px-2.5"
                 >
-                  <FaGithub /> Source
+                  <FaGithub className="shrink-0" /> <span className="truncate">Source</span>
                 </a>
               )}
             </div>

@@ -75,7 +75,7 @@ function clampPanelSize(w, h) {
 function RouteBubble({ text }) {
   return (
     <motion.div
-      className="absolute bottom-full left-12 mb-3 w-[min(260px,calc(100vw-4rem))] border border-outline bg-surface px-3 py-2.5 shadow-[4px_4px_0_var(--shadow-color)] z-0 pointer-events-none"
+      className="absolute bottom-full left-0 mb-3.5 w-[min(264px,calc(100vw-4rem))] border-2 border-outline bg-surface px-3.5 py-2.5 shadow-[5px_5px_0_var(--shadow-color)] z-20 pointer-events-none"
       initial={{ opacity: 0, y: 8, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 6, scale: 0.96 }}
@@ -83,7 +83,7 @@ function RouteBubble({ text }) {
     >
       <p className="font-body-md text-sm text-on-surface leading-snug whitespace-normal">{text}</p>
       <span
-        className="absolute -bottom-2 left-8 h-3 w-3 rotate-45 border-r-2 border-b-2 border-outline bg-surface"
+        className="absolute -bottom-[7px] left-[26px] h-3 w-3 rotate-45 border-r-2 border-b-2 border-outline bg-surface"
         aria-hidden="true"
       />
     </motion.div>
@@ -174,7 +174,7 @@ const ChatWidget = memo(function ChatWidget() {
   }, []);
 
   const showFirstVisitWelcome = useCallback(() => {
-    if (welcomeShownRef.current) return;
+    if (welcomeShownRef.current || document.querySelector(".gi")) return;
     welcomeShownRef.current = true;
     markKuroMet();
     showBubble(getKuroWelcomeLine(), 7000);
@@ -185,8 +185,8 @@ const ChatWidget = memo(function ChatWidget() {
     if (hasVisitedPage(path)) return undefined;
     markPageVisited(path);
     const timer = window.setTimeout(() => {
-      showBubble(getKuroPageLine(path), 6000);
-    }, 400);
+      if (!document.querySelector(".gi")) showBubble(getKuroPageLine(path), 6800);
+    }, document.querySelector(".gi") ? 3600 : 1400);
     return () => clearTimeout(timer);
   }, [location.pathname, showBubble]);
 
@@ -198,7 +198,7 @@ const ChatWidget = memo(function ChatWidget() {
     petTimerRef.current = window.setTimeout(() => {
       setPetting(false);
       setPetBubble(null);
-    }, 1400);
+    }, 2600);
   }, []);
 
   /* ----------------------------------------------------------- site actions */

@@ -11,16 +11,16 @@ export const skills = {
       level: 82,
       description:
         "Semantic HTML5 markup, accessibility standards, and modern web structure used across every web project - from SPAs to static pages.",
-      projectIds: [1, 7, 8, 12, 13, 14, 16, 18, 19],
+      projectIds: [1, 7, 8, 12, 13, 14, 16, 18, 19, 20, 21],
     },
     {
       id: "css3",
       name: "CSS3",
       icon: "FaCss3Alt",
-      level: 78,
+      level: 80,
       description:
-        "Advanced CSS animations, Grid/Flexbox layouts, and responsive design. Styled the portfolio's neo-brutalist design system from scratch.",
-      projectIds: [1, 7, 8, 12, 13, 14, 16, 18, 19],
+        "Advanced CSS animations, Grid/Flexbox layouts, custom masks, and responsive design. Styled this portfolio's neo-brutalist design system and CSI MIT-WPU's Swiss layout.",
+      projectIds: [1, 7, 8, 12, 13, 14, 16, 18, 19, 20, 21],
     },
     {
       id: "sass",
@@ -35,36 +35,36 @@ export const skills = {
       id: "javascript",
       name: "JavaScript",
       icon: "FaJs",
-      level: 72,
+      level: 75,
       description:
-        "Core language across all web projects. ES6+ features, async/await, DOM manipulation, and event-driven architecture.",
-      projectIds: [1, 7, 8, 12, 13, 14, 16, 17, 18, 19],
+        "Core language across web projects, RAF animation loops, and interactive canvas systems. ES6+ features, async/await, DOM engineering, and event-driven architecture.",
+      projectIds: [1, 7, 8, 12, 13, 14, 16, 17, 18, 19, 20, 21],
     },
     {
       id: "typescript",
       name: "TypeScript",
       icon: "SiTypescript",
-      level: 65,
+      level: 69,
       description:
-        "Type-safe development with interfaces, generics, and strict typing. Used in production apps including The Fourth Clover, North-Star, Samiksha, Swiggy Nexus, and Prism.",
-      projectIds: [1, 4, 13, 16, 17, 18, 19],
+        "Type-safe development with interfaces, Zod validation, and strict server/client schemas across CSI MIT-WPU's R&I portal, The Fourth Clover, Samiksha, Swiggy Nexus, and Prism.",
+      projectIds: [1, 4, 13, 16, 17, 18, 19, 20, 21],
     },
     {
       id: "react",
       name: "React",
       icon: "FaReact",
-      level: 70,
+      level: 74,
       description:
-        "Primary frontend framework - hooks, context API, component architecture, and state management used across 7+ production projects.",
-      projectIds: [1, 2, 4, 10, 11, 12, 13, 14, 16, 17, 18, 19],
+        "Primary frontend library - React 18/19 hooks, custom animation schedulers, portals, and modular architecture powering CSI MIT-WPU, The Fourth Clover, Samiksha, and 9+ shipped builds.",
+      projectIds: [1, 2, 4, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21],
     },    {
       id: "nextjs",
       name: "Next.js",
       icon: "SiNextdotjs",
-      level: 64,
+      level: 65,
       description:
-        "Full-stack React framework with App Router, server components, API routes, and SSR. Powers The Fourth Clover, Utility, The Shadow Instructor, and Swiggy Nexus.",
-      projectIds: [1, 10, 13, 18],
+        "Full-stack React framework with App Router, server components, API routes, and SSR. Powers The Fourth Clover, Utility, The Shadow Instructor, Siya's Portfolio, and Swiggy Nexus.",
+      projectIds: [1, 10, 13, 18, 20],
     },
     {
       id: "angular",
@@ -79,28 +79,37 @@ export const skills = {
       id: "vite",
       name: "Vite",
       icon: "SiVite",
-      level: 65,
+      level: 69,
       description:
-        "Modern build tool for lightning-fast HMR and optimized production builds. Powers this portfolio, Democrazy, Ishani, Samiksha, and Prism.",
-      projectIds: [12, 14, 16, 17, 19],
+        "Modern build tool with custom Vite plugins, prerender pipelines, and fast HMR. Powers this portfolio, CSI MIT-WPU, Democrazy, Ishani, Samiksha, and Prism.",
+      projectIds: [12, 14, 16, 17, 19, 21],
     },
     {
       id: "tailwind",
       name: "Tailwind CSS",
       icon: "SiTailwindcss",
-      level: 68,
+      level: 72,
       description:
-        "Utility-first CSS framework for rapid UI development. Used across The Fourth Clover, Utility, Swiggy Nexus, and several AI project frontends.",
-      projectIds: [1, 13, 18],
+        "Utility-first CSS framework (v3/v4) with design tokens for rapid, cohesive UI systems across CSI MIT-WPU, The Fourth Clover, Utility, Swiggy Nexus, and client builds.",
+      projectIds: [1, 13, 18, 20, 21],
+    },
+    {
+      id: "motion",
+      name: "Motion & WAAPI",
+      icon: "SiFramer",
+      level: 67,
+      description:
+        "Framer Motion / Motion springs, Lenis smooth scroll orchestration, Web Animations API, and RAF physics powering multiplayer cursor swarms on CSI MIT-WPU and this portfolio.",
+      projectIds: [21, 20, 18, 13],
     },
     {
       id: "nodejs",
       name: "Node.js",
       icon: "FaNodeJs",
-      level: 58,
+      level: 62,
       description:
-        "Server-side JavaScript runtime for building APIs, handling file I/O, and serverless functions.",
-      projectIds: [7, 12],
+        "Server-side JavaScript runtime for APIs, build-time SEO prerendering scripts, automated indexing hooks, and serverless endpoints.",
+      projectIds: [7, 12, 21],
     },
     {
       id: "fastapi",
@@ -124,10 +133,19 @@ export const skills = {
       id: "supabase",
       name: "Supabase",
       icon: "SiSupabase",
-      level: 58,
+      level: 65,
       description:
-        "Open-source Firebase alternative - PostgreSQL database, auth, row-level security, and storage. Used in The Fourth Clover.",
-      projectIds: [1],
+        "PostgreSQL database, SSR auth, row-level security, migrations, and storage. Powers the CSI MIT-WPU R&I Wing portal and The Fourth Clover.",
+      projectIds: [1, 21],
+    },
+    {
+      id: "postgresql",
+      name: "PostgreSQL",
+      icon: "SiPostgresql",
+      level: 60,
+      description:
+        "Relational schemas, migrations, row-level security policies, and structured queries via Supabase in CSI MIT-WPU's R&I portal and Swiggy Nexus.",
+      projectIds: [21, 1, 18],
     },
     {
       id: "firebase",
@@ -160,10 +178,10 @@ export const skills = {
       id: "rest-api",
       name: "REST API Design",
       icon: "FaServer",
-      level: 72,
+      level: 74,
       description:
-        "Designing RESTful APIs with proper status codes, authentication, pagination, and OpenAPI documentation across multiple backend projects.",
-      projectIds: [2, 3, 4, 7, 14, 18, 19],
+        "Designing typed REST APIs with proper auth guards, rate limiting, Zod validation, and clean error contracts across full-stack apps and serverless routers.",
+      projectIds: [2, 3, 4, 7, 14, 18, 19, 21],
     },
   ],
   machinelearning: [
@@ -335,19 +353,28 @@ export const skills = {
       id: "git",
       name: "Git & GitHub",
       icon: "FaGitAlt",
-      level: 78,
+      level: 80,
       description:
-        "Version control, branching strategies, pull requests, and collaborative workflows. Every project lives on GitHub with proper commit history.",
-      projectIds: [1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 16, 17, 18, 19],
+        "Version control, branching strategies, pull requests, and collaborative team workflows across solo builds and multi-contributor repos like CSI MIT-WPU.",
+      projectIds: [1, 2, 3, 4, 5, 7, 10, 11, 12, 13, 16, 17, 18, 19, 20, 21],
     },
     {
       id: "vercel",
       name: "Vercel",
       icon: "SiVercel",
-      level: 68,
+      level: 71,
       description:
-        "Serverless deployment platform with preview deployments, edge functions, and analytics. Hosts 6+ live projects.",
-      projectIds: [1, 10, 11, 12, 13, 16, 18],
+        "Serverless deployment platform with preview deployments, rewrites, edge/API functions, and analytics. Hosts 7+ live projects including csimitwpu.com.",
+      projectIds: [1, 10, 11, 12, 13, 16, 18, 20, 21],
+    },
+    {
+      id: "seo",
+      name: "Technical SEO & AEO",
+      icon: "SiGooglechrome",
+      level: 64,
+      description:
+        "Build-time SPA prerendering, JSON-LD @graph schemas, dynamic sitemaps, IndexNow submission, llms.txt, and Agentic Resource Discovery (ard.json).",
+      projectIds: [21, 20, 1],
     },
     {
       id: "github-actions",

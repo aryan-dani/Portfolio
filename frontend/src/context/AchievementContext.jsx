@@ -62,7 +62,7 @@ export function AchievementProvider({ children }) {
       const secrets = ACHIEVEMENTS.filter((a) => a.secret);
       const unlockedSecrets = next.filter((uid) => secrets.some((s) => s.id === uid));
       if (unlockedSecrets.length >= secrets.length && !next.includes("secret_agent")) {
-        setTimeout(() => unlock("secret_agent"), 400);
+        setTimeout(() => unlock("secret_agent"), 1800);
       }
 
       return true;

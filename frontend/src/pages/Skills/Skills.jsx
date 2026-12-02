@@ -11,7 +11,7 @@ import {
   SiTypescript, SiExpress, SiMongodb, SiTensorflow, SiPytorch,
   SiScikitlearn, SiNextdotjs, SiTailwindcss, SiFastapi, SiFlask,
   SiSupabase, SiOpencv, SiDocker, SiVite, SiFirebase, SiVercel,
-  SiRust, SiTauri,
+  SiRust, SiTauri, SiFramer, SiPostgresql, SiGooglechrome,
 } from "react-icons/si";
 import { skills, skillCategories, getSkillById, getSkillCategory, getAllSkills, getSkillCategoryAverages } from "../../data/skills";
 import { usePageSEO } from "../../utils/seo";
@@ -32,7 +32,7 @@ const iconMap = {
   SiTypescript, SiExpress, SiMongodb, SiTensorflow, SiPytorch,
   SiScikitlearn, SiNextdotjs, SiTailwindcss, SiFastapi, SiFlask,
   SiSupabase, SiOpencv, SiDocker, SiVite, SiFirebase, SiVercel,
-  SiRust, SiTauri,
+  SiRust, SiTauri, SiFramer, SiPostgresql, SiGooglechrome,
 };
 
 function getProficiencyLabel(level) {

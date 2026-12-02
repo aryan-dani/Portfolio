@@ -1,35 +1,51 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { useTheme } from "../../context/ThemeContext";
 import {
   FINE_POINTER_QUERY,
   REDUCED_MOTION_QUERY,
 } from "../../utils/device";
 import { getPortfolioScrollY, smoothScrollTo, smoothScrollToTop } from "../../utils/smoothScroll";
+import { getCursorSpawnOrigin, emitCursorDispatch } from "../../utils/pointerBridge";
+import {
+  SWARM_CREW,
+  SWARM_PAGE_LINES,
+  DODGE_LINES,
+  resolveCrewAccent,
+  resolveTargetQuip,
+  pickRandom,
+} from "../../data/swarmCrew";
+import CrewCursorSprites from "../Swarm/CrewCursorSprites";
+import {
+  syncCanvasSize,
+  pushSparks,
+  stepAndDrawSparks,
+  drawRibbonTrail,
+  drawSpawnTether,
+  drawSelectionMarquee,
+  applyPillViewportFit,
+} from "../Swarm/swarmCanvasFx";
 
 const INTRO_Z = 100008;
-const CURSOR_DARK = "#131316";
-const CURSOR_LIGHT = "#f8f7f4";
 const STORAGE_PREFIX = "portfolio_card_build:";
-const BLURB_MAX = 90;
+const BLURB_MAX = 68;
 const FULL_TYPE_LIMIT = 9;
 const FAST_SWEEP_KEYS = new Set(["skills", "achievements"]);
 const ROW_TOLERANCE = 56;
-const PEN_MS = 52;
-const CHAOS_PEN_MS = 48;
-const CHAOS_FLY_MS = 280;
-const STROKE_MS = 480;
-const TYPE_CHUNK = 1;
-const TYPE_MS = 55;
-const META_TAP_MS = 55;
-const IDLE_POLL_MS = 160;
-
-const AGENTS = [
-  { id: "bot-01", label: "Bot 01", accent: "#131316" },
-  { id: "bot-02", label: "Bot 02", accent: "#3d3a36" },
-  { id: "bot-03", label: "Bot 03", accent: "#5c574f" },
-  { id: "bot-04", label: "Bot 04", accent: "#1a1a1a" },
-];
+const PEN_MS = 22;
+const CHAOS_PEN_MS = 18;
+const CHAOS_FLY_MS = 96;
+const CHARGE_DWELL_MS = 38;
+const STROKE_MS = 205;
+const TYPE_MS = 22;
+const META_TAP_MS = 24;
+const IDLE_POLL_MS = 110;
+const KURO_SWARM_EVENT = "portfolio:kuro-swarm";
+const REPLAY_SWARM_EVENT = "portfolio:replay-swarm";
+const KURO_LAUNCH_MS = 380;
+const KURO_DOCK_MS = 460;
+const KURO_STAGGER_MS = 55;
+const TRAIL_POINTS = 14;
 
 function storageKeyFor(id) {
   return `${STORAGE_PREFIX}${id}`;
@@ -45,7 +61,7 @@ function isAutomationClient() {
 function waitForBootDone() {
   return new Promise((resolve) => {
     const check = () => {
-      if (!document.querySelector(".page-loader, .grounded-intro")) {
+      if (!document.querySelector(".page-loader, .grounded-intro, .gi")) {
         resolve();
         return;
       }
@@ -88,7 +104,7 @@ function getKuroDockPoint(index = 0) {
     if (r.width > 2 && r.height > 2) {
       return {
         x: r.left + r.width * 0.5 + jitter.x,
-        y: r.top + r.height * 0.55 + jitter.y,
+        y: r.top + r.height * 0.52 + jitter.y,
       };
     }
   }
@@ -121,17 +137,28 @@ function collectAllCards(scope) {
   });
 }
 
-function pickStarterCards(cards) {
-  const headers = cards.filter((card) => card.tagName === "HEADER");
-  const rest = cards.filter((card) => card.tagName !== "HEADER");
-  const visible = rest.filter((card) => isInViewport(card, 40));
-  const pool = visible.length ? visible : rest;
-  const firstRow = groupIntoRows(pool)[0] || [];
-  return [...headers, ...firstRow];
+// Smooth "pause + charge -> fast whoosh -> crisp lock" progress curve for card strokes
+function easeChargeWhoosh(t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  if (clamped < 0.18) {
+    const p = clamped / 0.18;
+    return 0.08 * p * p;
+  }
+  if (clamped < 0.86) {
+    const p = (clamped - 0.18) / 0.68;
+    return 0.08 + 0.86 * (1 - Math.pow(1 - p, 2.2));
+  }
+  const p = (clamped - 0.86) / 0.14;
+  return 0.94 + 0.06 * (1 - (1 - p) ** 2);
 }
 
-function easeOutCubic(t) {
-  return 1 - (1 - t) ** 3;
+// Smooth quadratic Bezier sampler for fluid between-card arcs
+function sampleQuadArc(from, via, to, t) {
+  const mt = 1 - t;
+  return {
+    x: mt * mt * from.x + 2 * mt * t * via.x + t * t * to.x,
+    y: mt * mt * from.y + 2 * mt * t * via.y + t * t * to.y,
+  };
 }
 
 function groupIntoRows(cards) {
@@ -152,6 +179,14 @@ function groupIntoRows(cards) {
     }
   }
   return rows.map((row) => row.cards);
+}
+
+function pickStarterCards(cards) {
+  const headers = cards.filter((card) => card.tagName === "HEADER");
+  const rest = cards.filter((card) => card.tagName !== "HEADER");
+  const visible = rest.filter((card) => isInViewport(card, 140));
+  const pool = visible.length ? visible : rest;
+  return [...headers, ...pool.slice(0, 4)];
 }
 
 function setPhase(card, phase) {
@@ -243,13 +278,13 @@ function restoreOriginals(card, store) {
 function truncateBlurb(text) {
   const raw = (text || "").trim();
   if (raw.length <= BLURB_MAX) return raw;
-  return `${raw.slice(0, BLURB_MAX).trimEnd()}…`;
+  return `${raw.slice(0, BLURB_MAX).trimEnd()}...`;
 }
 
 function caretPoint(el) {
   if (!el) return { x: 0, y: 0 };
   const rect = el.getBoundingClientRect();
-  let textNode = el.firstChild;
+  const textNode = el.firstChild;
   if (!textNode || textNode.nodeType !== Node.TEXT_NODE) {
     return { x: rect.left + 6, y: rect.top + rect.height * 0.55 };
   }
@@ -282,7 +317,7 @@ function diagonalVia(from, to, bias = 1, amount = 0.34) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.max(1, Math.hypot(dx, dy));
-  const shove = Math.min(140, len * amount) * bias;
+  const shove = Math.min(130, len * amount) * bias;
   return {
     x: mx - (dy / len) * shove,
     y: my + (dx / len) * shove,
@@ -293,134 +328,9 @@ function headingBetween(from, to) {
   return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 }
 
-const BOT_EASE = [0.16, 1, 0.3, 1];
-const KURO_SWARM_EVENT = "portfolio:kuro-swarm";
-const REPLAY_SWARM_EVENT = "portfolio:replay-swarm";
-const KURO_LAUNCH_MS = 720;
-const KURO_DOCK_MS = 820;
-const KURO_STAGGER_MS = 110;
-/** Afterimages that lag behind each working bot, giving the swarm a visible wake. */
-const GHOSTS = [
-  { lag: 1.7, opacity: 0.38, scale: 0.8 },
-  { lag: 2.7, opacity: 0.22, scale: 0.62 },
-  { lag: 3.8, opacity: 0.12, scale: 0.46 },
-];
-
 function emitKuroSwarm(phase) {
   window.dispatchEvent(
     new CustomEvent(KURO_SWARM_EVENT, { detail: { phase } }),
-  );
-}
-
-function PaperPlaneMark({ accent, size = 18 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      className="drop-shadow-[2px_2px_0_rgba(0,0,0,0.35)]"
-      aria-hidden="true"
-    >
-      <path
-        d="M2 12 L22 3 L14 21 L11 13 Z"
-        fill={CURSOR_LIGHT}
-        stroke={accent || CURSOR_DARK}
-        strokeWidth="2"
-        strokeLinejoin="miter"
-      />
-      <path
-        d="M11 13 L22 3"
-        fill="none"
-        stroke={accent || CURSOR_DARK}
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-
-function AgentCursorSprite({
-  label,
-  accent,
-  x,
-  y,
-  opacity,
-  scale,
-  rotate,
-  pulse,
-  flight = "work",
-  moveMs = 140,
-}) {
-  const flying = flight === "launch" || flight === "dock";
-  const planeAngle = flying ? rotate : rotate * 0.12;
-  const duration = Math.max(0.08, (moveMs || 140) / 1000);
-
-  return (
-    <>
-      {!flying
-        && GHOSTS.map((ghost, i) => (
-          <motion.div
-            key={i}
-            className="fixed top-0 left-0 pointer-events-none will-change-transform"
-            style={{ zIndex: INTRO_Z - 1 }}
-            initial={false}
-            animate={{ x, y, opacity: opacity * ghost.opacity, scale: scale * ghost.scale }}
-            transition={{ duration: duration * ghost.lag, ease: BOT_EASE }}
-          >
-            <div
-              className="-translate-x-1/2 -translate-y-1/2 h-3.5 w-3.5"
-              style={{ background: accent || CURSOR_DARK }}
-              aria-hidden="true"
-            />
-          </motion.div>
-        ))}
-    <motion.div
-      className="fixed top-0 left-0 pointer-events-none will-change-transform"
-      style={{ zIndex: INTRO_Z }}
-      initial={false}
-      animate={{
-        x,
-        y,
-        opacity,
-        scale: pulse ? scale * 1.08 : scale,
-        rotate: planeAngle,
-      }}
-      transition={{ duration, ease: BOT_EASE }}
-    >
-      <div className="relative -translate-x-1/2 -translate-y-1/2">
-        {flying ? (
-          <motion.div
-            className="flex flex-col items-center"
-            animate={pulse ? { scale: [1, 1.08, 1] } : { scale: 1 }}
-            transition={{ duration: 0.35, ease: BOT_EASE }}
-          >
-            <PaperPlaneMark accent={accent} size={30} />
-          </motion.div>
-        ) : (
-          <>
-            <motion.div
-              className="h-3.5 w-3.5 border-2 shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]"
-              style={{ background: accent || CURSOR_DARK, borderColor: CURSOR_LIGHT }}
-              aria-hidden="true"
-              animate={pulse ? { scale: [1, 1.35, 1] } : { scale: 1 }}
-              transition={{ duration: 0.22, ease: BOT_EASE }}
-            />
-            <motion.div
-              className="absolute left-3.5 top-3.5 whitespace-nowrap border-2 px-1.5 py-0.5 font-label-bold text-[10px]  tracking-[0.14em] shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]"
-              style={{
-                background: CURSOR_LIGHT,
-                color: CURSOR_DARK,
-                borderColor: accent || CURSOR_DARK,
-              }}
-              animate={pulse ? { y: [0, -2, 0] } : { y: 0 }}
-              transition={{ duration: 0.22, ease: BOT_EASE }}
-            >
-              {label}
-            </motion.div>
-          </>
-        )}
-      </div>
-    </motion.div>
-    </>
   );
 }
 
@@ -437,24 +347,27 @@ function prepareCardForBuild(card, store) {
   }
   clearBuildAttrs(card);
   resetDrawVars(card);
+  const isHeader = card.tagName === "HEADER";
   const titles = [...card.querySelectorAll('[data-build-part="title"]')];
   const blurbs = [...card.querySelectorAll('[data-build-part="blurb"]')];
-  titles.forEach((title, index) => {
-    const part = saved.titles?.[index];
-    const plain = part ? part.plain : index === 0 && saved.titlePlain;
-    if (plain) title.textContent = "";
-  });
-  blurbs.forEach((blurb, index) => {
-    const part = saved.blurbs?.[index];
-    const plain = part ? part.plain : index === 0 && saved.blurbPlain;
-    if (plain) blurb.textContent = "";
-  });
+  if (!isHeader) {
+    titles.forEach((title, index) => {
+      const part = saved.titles?.[index];
+      const plain = part ? part.plain : index === 0 && saved.titlePlain;
+      if (plain) title.textContent = "";
+    });
+    blurbs.forEach((blurb, index) => {
+      const part = saved.blurbs?.[index];
+      const plain = part ? part.plain : index === 0 && saved.blurbPlain;
+      if (plain) blurb.textContent = "";
+    });
+  }
   const media = card.querySelector('[data-build-part="media"]');
   if (media) media.style.clipPath = "inset(0 100% 0 0)";
   return saved;
 }
 
-function maybeFinishCard(card, progress) {
+function maybeFinishCard(card, progress, onFinishPoint) {
   const p = progress.get(card);
   if (!p || p.done) return;
   const edgesOk = p.edges.top && p.edges.right && p.edges.bottom && p.edges.left;
@@ -466,16 +379,13 @@ function maybeFinishCard(card, progress) {
     card.style.setProperty("--draw-bottom", "100%");
     card.style.setProperty("--draw-left", "100%");
   }
-  if (
-    edgesOk &&
-    p.media &&
-    p.title &&
-    p.blurb &&
-    p.metaLeft <= 0
-  ) {
+  if (edgesOk && p.media && p.title && p.blurb && p.metaLeft <= 0) {
     p.done = true;
     setPhase(card, "done");
-    // Settle: the finished card gives one small, hard press.
+    if (onFinishPoint) {
+      const r = card.getBoundingClientRect();
+      onFinishPoint({ x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 });
+    }
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       card.animate(
         [
@@ -483,7 +393,7 @@ function maybeFinishCard(card, progress) {
           { transform: "translate(1px, 1px)", offset: 0.55 },
           { transform: "translate(0, 0)" },
         ],
-        { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       );
     }
   }
@@ -492,6 +402,7 @@ function maybeFinishCard(card, progress) {
 function enqueueCardJobs(card, queue, progress, store, activeCards) {
   if (progress.has(card) || activeCards.has(card)) return;
   const saved = prepareCardForBuild(card, store);
+  const isHeader = card.tagName === "HEADER";
   setPhase(card, "chaos");
   activeCards.add(card);
 
@@ -499,7 +410,11 @@ function enqueueCardJobs(card, queue, progress, store, activeCards) {
   const titleEls = [...card.querySelectorAll('[data-build-part="title"]')];
   const blurbEls = [...card.querySelectorAll('[data-build-part="blurb"]')];
   const metaEl = card.querySelector('[data-build-part="meta"]');
-  const metaKids = metaEl ? [...metaEl.children] : [];
+  const allMetaKids = metaEl ? [...metaEl.children] : [];
+  const metaKids = isHeader ? allMetaKids.slice(0, 3) : allMetaKids;
+  if (isHeader && allMetaKids.length > 3) {
+    allMetaKids.slice(3).forEach((el) => el.setAttribute("data-built", ""));
+  }
 
   progress.set(card, {
     edges: { top: false, right: false, bottom: false, left: false },
@@ -515,18 +430,17 @@ function enqueueCardJobs(card, queue, progress, store, activeCards) {
     saved,
   });
 
-  const edges = ["top", "right", "bottom", "left"];
-  for (const edge of edges) {
+  for (const edge of ["top", "right", "bottom", "left"]) {
     queue.push({ type: "edge", edge, card });
   }
   if (mediaEl) queue.push({ type: "media", card, el: mediaEl });
   titleEls.forEach((el, index) => {
     const part = saved.titles?.[index] || { text: saved.title, plain: saved.titlePlain };
-    queue.push({ type: "title", card, el, text: part.text, plain: part.plain });
+    queue.push({ type: "title", card, el, text: part.text, plain: !isHeader && part.plain });
   });
   blurbEls.forEach((el, index) => {
     const part = saved.blurbs?.[index] || { text: saved.blurb, plain: saved.blurbPlain };
-    queue.push({ type: "blurb", card, el, text: part.text, plain: part.plain });
+    queue.push({ type: "blurb", card, el, text: part.text, plain: !isHeader && part.plain });
   });
   metaKids.forEach((el, index) => {
     queue.push({ type: "meta", card, el, index });
@@ -539,10 +453,38 @@ function claimJob(queue, progress, preferCard) {
     const idx = queue.findIndex((j) => j.card === preferCard);
     if (idx >= 0) return queue.splice(idx, 1)[0];
   }
-  // Prefer a card that already has another pen on it.
+  // Spread agents onto unstarted visible cards first for genuine 4-cursor parallelism
+  const freeIdx = queue.findIndex((j) => (progress.get(j.card)?.busy || 0) === 0);
+  if (freeIdx >= 0) return queue.splice(freeIdx, 1)[0];
   const busyIdx = queue.findIndex((j) => (progress.get(j.card)?.busy || 0) > 0);
   if (busyIdx >= 0) return queue.splice(busyIdx, 1)[0];
   return queue.shift();
+}
+
+function makeInitialPhysicsState() {
+  return SWARM_CREW.map((agent, index) => ({
+    ...agent,
+    index,
+    x: -120,
+    y: -120,
+    tx: -120,
+    ty: -120,
+    vx: 0,
+    vy: 0,
+    scale: 0.85,
+    targetScale: 0.85,
+    opacity: 0,
+    targetOpacity: 0,
+    rotate: 0,
+    targetRotate: 0,
+    flight: "dock",
+    pulse: 0,
+    tetherLife: 0,
+    anchorX: -120,
+    anchorY: -120,
+    trail: [],
+    activeBox: null,
+  }));
 }
 
 const CardBuildSwarm = memo(function CardBuildSwarm({
@@ -552,6 +494,11 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
   mode = "chaos",
 }) {
   const chaos = mode === "chaos";
+  const { theme, crtMode } = useTheme();
+  const isDark = theme === "dark";
+  const themeRef = useRef({ dark: isDark, crt: crtMode });
+  themeRef.current = { dark: isDark, crt: crtMode };
+
   const timersRef = useRef([]);
   const playingRef = useRef(false);
   const generationRef = useRef(0);
@@ -561,22 +508,24 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
   const originalsRef = useRef(new WeakMap());
   const observerRef = useRef(null);
   const revealedRef = useRef(new WeakSet());
-  const cursorPosRef = useRef(AGENTS.map(() => ({ x: -120, y: -120 })));
+
+  // High-frequency DOM + Canvas physics refs (zero per-frame React re-renders)
+  const agentsRef = useRef(makeInitialPhysicsState());
+  const cursorElsRef = useRef([]);
+  const pointerElsRef = useRef([]);
+  const planeElsRef = useRef([]);
+  const pillElsRef = useRef([]);
+  const chatElsRef = useRef([]);
+  const agentChatTimersRef = useRef({});
+  const canvasRef = useRef(null);
+  const sparksRef = useRef([]);
+  const visitorPointerRef = useRef({ x: -9999, y: -9999, active: false });
+  const lastDodgeAtRef = useRef(0);
+  const rafIdRef = useRef(0);
+  const lastTickRef = useRef(0);
+
   const [eligible, setEligible] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [cursors, setCursors] = useState(() =>
-    AGENTS.map((agent, index) => ({
-      ...agent,
-      index,
-      x: -120,
-      y: -120,
-      opacity: 0,
-      scale: 0.85,
-      rotate: 0,
-      pulse: false,
-      flight: "work",
-    })),
-  );
 
   enabledRef.current = enabled;
   eligibleRef.current = eligible;
@@ -587,6 +536,11 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       entry.resolve();
     });
     timersRef.current = [];
+    Object.values(agentChatTimersRef.current).forEach(({ typeId, clearId }) => {
+      if (typeId) window.clearInterval(typeId);
+      if (clearId) window.clearTimeout(clearId);
+    });
+    agentChatTimersRef.current = {};
   }, []);
 
   const delay = useCallback(
@@ -607,6 +561,213 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
     return document.querySelector(`[data-build-grid="${storageKey}"]`);
   }, [scopeRef, storageKey]);
 
+  const spawnSparks = useCallback((x, y, accent, count = 6) => {
+    pushSparks(sparksRef.current, x, y, accent, count);
+  }, []);
+
+  const sayChat = useCallback((agentIndex, text, holdMs = 2600) => {
+    const pill = pillElsRef.current[agentIndex];
+    const chat = chatElsRef.current[agentIndex];
+    if (!pill || !chat || !text) return;
+
+    const prev = agentChatTimersRef.current[agentIndex];
+    if (prev) {
+      if (prev.typeId) window.clearInterval(prev.typeId);
+      if (prev.clearId) window.clearTimeout(prev.clearId);
+    }
+
+    const chars = [...text];
+    const stayMs = Math.max(holdMs, 2200 + chars.length * 42);
+    pill.setAttribute("data-chatting", "true");
+    chat.textContent = "";
+    let step = 0;
+    const typeId = window.setInterval(() => {
+      step += 1;
+      if (!playingRef.current) {
+        window.clearInterval(typeId);
+        return;
+      }
+      chat.textContent = chars.slice(0, step).join("");
+      if (step >= chars.length) {
+        window.clearInterval(typeId);
+        const clearId = window.setTimeout(() => {
+          pill.removeAttribute("data-chatting");
+          chat.textContent = "";
+        }, stayMs);
+        agentChatTimersRef.current[agentIndex] = { typeId: 0, clearId };
+        timersRef.current.push({ id: clearId, resolve: () => {} });
+      }
+    }, 14);
+    agentChatTimersRef.current[agentIndex] = { typeId, clearId: 0 };
+    timersRef.current.push({ id: typeId, resolve: () => window.clearInterval(typeId) });
+  }, []);
+
+  const stopPhysicsLoop = useCallback(() => {
+    if (rafIdRef.current) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = 0;
+    }
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    sparksRef.current = [];
+  }, []);
+
+  const startPhysicsLoop = useCallback(() => {
+    if (rafIdRef.current) return;
+    lastTickRef.current = 0;
+
+    const tick = (now) => {
+      if (!playingRef.current) {
+        rafIdRef.current = 0;
+        lastTickRef.current = 0;
+        return;
+      }
+
+      const prevNow = lastTickRef.current || now;
+      lastTickRef.current = now;
+      const dtScale = Math.min(2.2, Math.max(0.4, (now - prevNow) / 16.667));
+      const vDamp = Math.pow(0.64, dtScale);
+      const seekGain = 1 - Math.pow(0.56, dtScale);
+      const alphaLerp = 1 - Math.pow(0.7, dtScale);
+      const pulseDamp = Math.pow(0.84, dtScale);
+
+      const agents = agentsRef.current;
+      const themeState = themeRef.current;
+      const canvasInfo = syncCanvasSize(canvasRef.current);
+      const ctx = canvasInfo?.ctx;
+      if (ctx) {
+        ctx.clearRect(0, 0, canvasInfo.w, canvasInfo.h);
+      }
+
+      const vp = visitorPointerRef.current;
+
+      for (let i = 0; i < agents.length; i += 1) {
+        const a = agents[i];
+        const accent = resolveCrewAccent(a, themeState);
+
+        // dt-normalized critically-damped steering toward assigned target
+        const dx = a.tx - a.x;
+        const dy = a.ty - a.y;
+        a.vx = a.vx * vDamp + dx * seekGain;
+        a.vy = a.vy * vDamp + dy * seekGain;
+
+        // Subtle Boids pairwise separation during flight so crew tags stay legible
+        if (a.flight === "work" && a.opacity > 0.4) {
+          for (let j = 0; j < agents.length; j += 1) {
+            if (i === j || agents[j].opacity < 0.4) continue;
+            const ox = a.x - agents[j].x;
+            const oy = a.y - agents[j].y;
+            const od = Math.hypot(ox, oy);
+            if (od > 0.1 && od < 56) {
+              const push = ((56 - od) / 56) * 1.9 * dtScale;
+              a.vx += (ox / od) * push;
+              a.vy += (oy / od) * push;
+            }
+          }
+
+          // Pointer awareness: dodge politely when visitor sweeps right into a flying agent
+          if (vp.active) {
+            const mx = a.x - vp.x;
+            const my = a.y - vp.y;
+            const md = Math.hypot(mx, my);
+            if (md > 1 && md < 68) {
+              const flee = ((68 - md) / 68) * 3.8 * dtScale;
+              a.vx += (mx / md) * flee;
+              a.vy += (my / md) * flee;
+              if (now - lastDodgeAtRef.current > 2400) {
+                lastDodgeAtRef.current = now;
+                sayChat(i, pickRandom(DODGE_LINES), 1000);
+              }
+            }
+          }
+        }
+
+        a.x += a.vx;
+        a.y += a.vy;
+        a.opacity += (a.targetOpacity - a.opacity) * alphaLerp;
+        a.scale += (a.targetScale - a.scale) * alphaLerp;
+        if (a.pulse > 0.01) a.pulse *= pulseDamp;
+        else a.pulse = 0;
+
+        // Smooth angular banking: plane points directly along trajectory, pointer tilts gently
+        let targetRot = a.targetRotate;
+        if (a.flight === "work") {
+          targetRot = Math.max(-14, Math.min(14, a.vx * 0.72));
+        }
+        let angleDiff = targetRot - a.rotate;
+        while (angleDiff > 180) angleDiff -= 360;
+        while (angleDiff < -180) angleDiff += 360;
+        a.rotate += angleDiff * alphaLerp;
+
+        // Fade initial spawn leader tether back to visitor's custom cursor
+        if (a.tetherLife > 0.02) {
+          a.tetherLife = Math.max(0, a.tetherLife - 0.055 * dtScale);
+          if (ctx) {
+            drawSpawnTether(ctx, { x: a.anchorX, y: a.anchorY }, { x: a.x, y: a.y }, accent, a.tetherLife);
+          }
+        }
+
+        // Record ribbon trail when moving fast
+        if (a.opacity > 0.25 && Math.hypot(a.vx, a.vy) > 1.1) {
+          a.trail.push({ x: a.x, y: a.y });
+          if (a.trail.length > TRAIL_POINTS) a.trail.shift();
+        } else if (a.trail.length > 0) {
+          a.trail.shift();
+        }
+
+        // Paint ribbon wake on Canvas
+        if (ctx) {
+          drawRibbonTrail(ctx, a.trail, accent, a.opacity, a.flight === "work" ? 2.4 : 3.0);
+        }
+
+        // Paint live Figma marquee selection frame if dragging edge/media
+        if (ctx && a.activeBox) {
+          drawSelectionMarquee(ctx, {
+            ...a.activeBox,
+            accent,
+            darkText: themeState.dark || themeState.crt,
+            alpha: 0.78,
+          });
+        }
+
+        // Apply direct DOM transforms
+        const el = cursorElsRef.current[i];
+        if (el) {
+          const s = a.scale * (1 + a.pulse * 0.14);
+          el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+          el.style.opacity = a.opacity.toFixed(3);
+          el.style.setProperty("--swarm-accent", accent);
+          el.style.setProperty("--swarm-pill-ink", themeState.dark || themeState.crt ? "#0b0b0e" : "#ffffff");
+        }
+        applyPillViewportFit(pillElsRef.current[i], a.x, a.y);
+        const ptr = pointerElsRef.current[i];
+        const pln = planeElsRef.current[i];
+        const isFlying = a.flight === "launch" || a.flight === "dock";
+        if (ptr && pln) {
+          ptr.style.display = isFlying ? "none" : "block";
+          pln.style.display = isFlying ? "block" : "none";
+          if (isFlying) {
+            pln.style.transform = `rotate(${a.rotate.toFixed(1)}deg)`;
+          } else {
+            ptr.style.transform = `rotate(${a.rotate.toFixed(1)}deg)`;
+          }
+        }
+      }
+
+      // Draw & step geometric Neo-Brutalist sparks
+      if (ctx && sparksRef.current.length > 0) {
+        sparksRef.current = stepAndDrawSparks(ctx, sparksRef.current, dtScale);
+      }
+
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(tick);
+  }, [sayChat]);
+
   const finish = useCallback(() => {
     playingRef.current = false;
     setPlaying(false);
@@ -614,10 +775,18 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       observerRef.current.disconnect();
       observerRef.current = null;
     }
-    setCursors((prev) =>
-      prev.map((c) => ({ ...c, opacity: 0, scale: 0.85, pulse: false })),
-    );
-  }, []);
+    agentsRef.current.forEach((a, i) => {
+      a.targetOpacity = 0;
+      a.opacity = 0;
+      a.trail = [];
+      a.activeBox = null;
+      const pill = pillElsRef.current[i];
+      const chat = chatElsRef.current[i];
+      if (pill) pill.removeAttribute("data-chatting");
+      if (chat) chat.textContent = "";
+    });
+    stopPhysicsLoop();
+  }, [stopPhysicsLoop]);
 
   const revealAll = useCallback(
     (scope) => {
@@ -640,11 +809,13 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
     revealedRef.current.add(card);
     restoreOriginals(card, originalsRef.current);
     setPhase(card, "done");
+    const rect = card.getBoundingClientRect();
+    spawnSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, resolveCrewAccent(SWARM_CREW[0], themeRef.current), 8);
     window.requestAnimationFrame(() => {
       clearBuildAttrs(card);
       setPhase(card, null);
     });
-  }, []);
+  }, [spawnSparks]);
 
   const abortAndReveal = useCallback(() => {
     generationRef.current += 1;
@@ -658,8 +829,26 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
     finish();
   }, [clearTimers, finish, resolveScope, revealAll]);
 
+  const moveAgentTo = useCallback((agentIndex, target, opts = {}) => {
+    const a = agentsRef.current[agentIndex];
+    if (!a) return;
+    if (opts.snap) {
+      a.x = target.x;
+      a.y = target.y;
+      a.vx = 0;
+      a.vy = 0;
+    }
+    a.tx = target.x;
+    a.ty = target.y;
+    if (opts.scale !== undefined) a.targetScale = opts.scale;
+    if (opts.opacity !== undefined) a.targetOpacity = opts.opacity;
+    if (opts.flight !== undefined) a.flight = opts.flight;
+    if (opts.pulse) a.pulse = 1;
+    if (opts.rotate !== undefined) a.targetRotate = opts.rotate;
+  }, []);
+
   const buildOneCard = useCallback(
-    async (card, agentIndex, { fast = false, stillActive, moveCursor }) => {
+    async (card, agentIndex, { fast = false, stillActive, delayFn, moveCursor }) => {
       let saved = originalsRef.current.get(card);
       if (!saved || (!saved.title && !saved.blurb)) {
         stashOriginals(card, originalsRef.current);
@@ -683,7 +872,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       if (blurbEl && saved.blurbPlain) blurbEl.textContent = "";
 
       setPhase(card, "frame");
-      const edgeSteps = fast ? 3 : 7;
+      const edgeSteps = fast ? 3 : 6;
       const walkEdge = async (from, to, setVar) => {
         for (let i = 0; i <= edgeSteps; i += 1) {
           if (!stillActive()) return;
@@ -739,7 +928,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       if (mediaEl) {
         mediaEl.style.clipPath = "inset(0 100% 0 0)";
         const mRect = mediaEl.getBoundingClientRect();
-        const sweepSteps = fast ? 4 : 10;
+        const sweepSteps = fast ? 4 : 8;
         for (let i = 0; i <= sweepSteps; i += 1) {
           if (!stillActive()) return;
           const t = i / sweepSteps;
@@ -753,7 +942,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         mediaEl.style.clipPath = "none";
         mediaEl.setAttribute("data-media-open", "");
       } else {
-        await delay(fast ? 40 : 80);
+        await delayFn(fast ? 35 : 70);
       }
       if (!stillActive()) return;
 
@@ -772,7 +961,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
           if (!stillActive()) return;
           await moveCursor(agentIndex, centerOf(kid));
           kid.setAttribute("data-built", "");
-          await delay(35);
+          await delayFn(30);
         }
         setPhase(card, "done");
         return;
@@ -785,14 +974,14 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       if (titleEl) {
         if (saved.titlePlain) {
           titleEl.textContent = "";
-          await moveCursor(agentIndex, caretPoint(titleEl), 36);
+          await moveCursor(agentIndex, caretPoint(titleEl), 32);
           for (let i = 0; i < saved.title.length; i += 1) {
             if (!stillActive()) return;
             titleEl.textContent = saved.title.slice(0, i + 1);
-            await moveCursor(agentIndex, caretPoint(titleEl), 28);
+            await moveCursor(agentIndex, caretPoint(titleEl), 24);
           }
         } else {
-          await moveCursor(agentIndex, centerOf(titleEl), 40);
+          await moveCursor(agentIndex, centerOf(titleEl), 36);
         }
         titleEl.removeAttribute("data-writing");
         titleEl.setAttribute("data-written", "");
@@ -804,15 +993,15 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
           const text = truncateBlurb(saved.blurb);
           blurbEl.textContent = "";
           blurbEl.setAttribute("data-writing", "");
-          await moveCursor(agentIndex, caretPoint(blurbEl), 36);
+          await moveCursor(agentIndex, caretPoint(blurbEl), 32);
           for (let i = 0; i < text.length; i += 1) {
             if (!stillActive()) return;
             blurbEl.textContent = text.slice(0, i + 1);
-            await moveCursor(agentIndex, caretPoint(blurbEl), 22);
+            await moveCursor(agentIndex, caretPoint(blurbEl), 20);
           }
           blurbEl.textContent = saved.blurb;
         } else {
-          await moveCursor(agentIndex, centerOf(blurbEl), 40);
+          await moveCursor(agentIndex, centerOf(blurbEl), 36);
         }
         blurbEl.removeAttribute("data-writing");
         blurbEl.setAttribute("data-written", "");
@@ -826,7 +1015,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         if (!stillActive()) return;
         await moveCursor(agentIndex, centerOf(kid));
         kid.setAttribute("data-built", "");
-        await delay(60);
+        await delayFn(50);
       }
       if (!stillActive()) return;
 
@@ -834,12 +1023,18 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       if (blurbEl && saved.blurbPlain) blurbEl.textContent = saved.blurb;
       setPhase(card, "done");
     },
-    [delay],
+    [],
   );
 
   const runChaosBuild = useCallback(
     async ({ force = false } = {}) => {
-      if (playingRef.current) return;
+      if (playingRef.current) {
+        if (!force) return;
+        generationRef.current += 1;
+        clearTimers();
+        playingRef.current = false;
+        stopPhysicsLoop();
+      }
       if (!eligibleRef.current) return;
       if (!enabledRef.current && !force) return;
 
@@ -847,7 +1042,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       if (!force && sessionStorage.getItem(key)) return;
 
       await waitForBootDone();
-      await delay(200);
+      if (!force) await delay(160);
 
       let scope = resolveScope();
       let cards = [];
@@ -864,6 +1059,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       playingRef.current = true;
       clearTimers();
       setPlaying(true);
+      startPhysicsLoop();
 
       const queue = [];
       const progress = new Map();
@@ -904,104 +1100,137 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
           }
           return point;
         };
-        const applyPos = (target, { pulse = Boolean(opts.pulse), final = false } = {}) => {
-          const from = cursorPosRef.current[agentIndex] || target;
-          const rotate = opts.rotate ?? headingBetween(from, target);
-          cursorPosRef.current[agentIndex] = { x: target.x, y: target.y, rotate };
-          setCursors((prev) =>
-            prev.map((c, idx) => {
-              if (idx !== agentIndex) return c;
-              return {
-                ...c,
-                x: target.x,
-                y: target.y,
-                opacity: opts.opacity ?? 1,
-                scale: opts.scale ?? c.scale ?? 1,
-                rotate,
-                pulse: final ? false : pulse,
-                flight: opts.flight ?? c.flight ?? "work",
-                moveMs: ms,
-              };
-            }),
-          );
+
+        const applyPos = (target, final = false) => {
+          const agent = agentsRef.current[agentIndex];
+          const from = agent ? { x: agent.x, y: agent.y } : target;
+          const rotate = opts.rotate ?? (opts.flight === "launch" || opts.flight === "dock" ? headingBetween(from, target) : undefined);
+          moveAgentTo(agentIndex, target, {
+            opacity: opts.opacity ?? 1,
+            scale: opts.scale ?? 1,
+            flight: opts.flight ?? agent?.flight ?? "work",
+            pulse: final ? false : opts.pulse,
+            rotate,
+          });
         };
 
-        applyPos(resolvePoint());
-        // Keep the agent glued to a live DOM target while scrolling mid-tween.
-        // setTimeout (not rAF) so background tabs keep making progress.
+        applyPos(resolvePoint(), false);
         const started = performance.now();
         while (performance.now() - started < ms) {
           if (!stillActive()) return;
-          if (opts.live) applyPos(resolvePoint());
+          if (opts.live) applyPos(resolvePoint(), false);
           const left = ms - (performance.now() - started);
           if (left <= 0) break;
-          await delay(Math.min(32, left));
+          await delay(Math.min(28, left));
         }
-        applyPos(resolvePoint(), { pulse: false, final: true });
+        applyPos(resolvePoint(), true);
       };
 
       const flyDiagonal = async (agentIndex, to, flight = "work") => {
-        const from = cursorPosRef.current[agentIndex] || to;
+        const agent = agentsRef.current[agentIndex];
+        const from = agent ? { x: agent.x, y: agent.y } : to;
         const bias = agentIndex % 2 === 0 ? 1 : -1;
-        const via = diagonalVia(from, to, bias, flight === "work" ? 0.45 : 0.5);
-        if (flight === "launch") via.y -= 42 + agentIndex * 6;
-        if (flight === "dock") via.y -= 30;
+        const via = diagonalVia(from, to, bias, flight === "work" ? 0.42 : 0.5);
+        if (flight === "launch") via.y -= 44 + agentIndex * 8;
+        if (flight === "dock") via.y -= 32;
         const total = flight === "work" ? CHAOS_FLY_MS : flight === "launch" ? KURO_LAUNCH_MS : KURO_DOCK_MS;
-        const midMs = Math.round(total * 0.45);
-        const endMs = total - midMs;
-        await moveCursor(agentIndex, via, midMs, { flight });
-        if (!stillActive()) return;
-        await moveCursor(agentIndex, to, endMs, {
-          flight,
-          scale: flight === "dock" ? 0.12 : 1,
-          opacity: flight === "dock" ? 0 : 1,
+
+        // Sample smooth quadratic Bezier curve via RAF for silky between-card flight
+        await new Promise((resolve) => {
+          const started = performance.now();
+          const step = () => {
+            if (!stillActive()) {
+              resolve();
+              return;
+            }
+            const raw = Math.min(1, (performance.now() - started) / total);
+            const eased = raw < 0.5
+              ? 4 * raw * raw * raw
+              : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+            const pt = sampleQuadArc(from, via, to, eased);
+            moveAgentTo(agentIndex, pt, {
+              flight,
+              scale: flight === "dock" ? 1 - eased * 0.86 : 1,
+              opacity: flight === "dock" ? 1 - eased : 1,
+              rotate: flight === "launch" || flight === "dock" ? headingBetween(from, to) : undefined,
+            });
+            if (raw < 1) {
+              if (document.hidden) window.setTimeout(step, 32);
+              else window.requestAnimationFrame(step);
+            } else {
+              resolve();
+            }
+          };
+          step();
         });
       };
 
-      const paintWhileMoving = async (agentIndex, to, ms, apply, live) => {
-        const paint = new Promise((resolve) => {
+      const paintWhileMoving = async (agentIndex, to, ms, apply, live, boxFn) => {
+        await new Promise((resolve) => {
           const start = performance.now();
           const tick = () => {
+            if (!stillActive()) {
+              const ag = agentsRef.current[agentIndex];
+              if (ag) ag.activeBox = null;
+              resolve();
+              return;
+            }
             const now = performance.now();
-            const amount = easeOutCubic(Math.min(1, (now - start) / ms));
+            const raw = Math.min(1, (now - start) / ms);
+            const amount = easeChargeWhoosh(raw);
             apply(amount);
-            if (now - start < ms && stillActive()) {
-              // Prefer setTimeout so builds continue when the tab is hidden.
-              window.setTimeout(tick, document.hidden ? 48 : 16);
+            const ag = agentsRef.current[agentIndex];
+            if (ag) {
+              ag.activeBox = boxFn ? boxFn(amount) : null;
+              const liveTarget = typeof live === "function" ? live() : to;
+              const anchorX = ag.tx ?? ag.x;
+              const anchorY = ag.ty ?? ag.y;
+              const posX = raw === 0 ? anchorX : anchorX + (liveTarget.x - anchorX) * Math.min(1, 0.25 + amount * 0.75);
+              const posY = raw === 0 ? anchorY : anchorY + (liveTarget.y - anchorY) * Math.min(1, 0.25 + amount * 0.75);
+              moveAgentTo(agentIndex, raw < 0.08 ? liveTarget : { x: posX, y: posY }, {
+                flight: "work",
+                opacity: 1,
+                scale: raw < 0.18 ? 0.94 : 1,
+              });
+            }
+            if (raw < 1) {
+              if (document.hidden) window.setTimeout(tick, 48);
+              else window.requestAnimationFrame(tick);
             } else {
+              if (ag) ag.activeBox = null;
+              moveAgentTo(agentIndex, typeof live === "function" ? live() : to, { flight: "work", scale: 1 });
               resolve();
             }
           };
           tick();
         });
-        await Promise.all([
-          moveCursor(agentIndex, to, ms, { flight: "work", live }),
-          paint,
-        ]);
       };
 
-      const docked = AGENTS.map(() => false);
+      const docked = SWARM_CREW.map(() => false);
+
+      const resolveDockTarget = (agentIndex) => {
+        const origin = getCursorSpawnOrigin(agentIndex, getKuroDockPoint);
+        if (origin.fromVisitorCursor) return origin;
+        return { ...getKuroDockPoint(agentIndex), fromVisitorCursor: false };
+      };
 
       const dockIntoKuro = async (agentIndex) => {
         if (docked[agentIndex]) return;
-        emitKuroSwarm("absorb");
+        const targetOrigin = resolveDockTarget(agentIndex);
+        if (targetOrigin.fromVisitorCursor) emitCursorDispatch("gather");
+        else emitKuroSwarm("absorb");
         await delay(agentIndex * KURO_STAGGER_MS);
         if (!stillActive()) return;
-        const kuro = getKuroDockPoint(agentIndex);
-        const from = cursorPosRef.current[agentIndex] || kuro;
-        setCursors((prev) =>
-          prev.map((c, idx) =>
-            idx === agentIndex
-              ? { ...c, flight: "dock", scale: 1.05, pulse: false, opacity: 1, moveMs: 180 }
-              : c,
-          ),
-        );
-        await delay(120);
+        const kuro = resolveDockTarget(agentIndex);
+        const agent = agentsRef.current[agentIndex];
+        const from = agent ? { x: agent.x, y: agent.y } : kuro;
+        agent.flight = "dock";
+        agent.activeBox = null;
+        await delay(60);
         if (!stillActive()) return;
-        // One smooth arc into Kuro - no stepped hops.
         const peak = {
           x: from.x + (kuro.x - from.x) * 0.45,
-          y: Math.min(from.y, kuro.y) - 48,
+          y: Math.min(from.y, kuro.y) - 42,
         };
         await moveCursor(agentIndex, peak, Math.round(KURO_DOCK_MS * 0.4), {
           flight: "dock",
@@ -1009,85 +1238,92 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         });
         if (!stillActive()) return;
         await moveCursor(agentIndex, kuro, Math.round(KURO_DOCK_MS * 0.6), {
-          scale: 0.08,
+          scale: 0.1,
           flight: "dock",
           opacity: 0,
         });
-        cursorPosRef.current[agentIndex] = kuro;
+        spawnSparks(kuro.x, kuro.y, resolveCrewAccent(agent, themeRef.current), 4);
         docked[agentIndex] = true;
       };
 
       const emergeFromKuro = async (agentIndex, { quiet = false } = {}) => {
-        if (!quiet) emitKuroSwarm("launch");
-        if (!quiet) await delay(agentIndex * 40);
+        const origin = getCursorSpawnOrigin(agentIndex, getKuroDockPoint);
+        if (!quiet) {
+          if (origin.fromVisitorCursor) emitCursorDispatch("split");
+          else emitKuroSwarm("launch");
+        }
+        if (!quiet) await delay(agentIndex * 30);
         if (!stillActive()) return;
-        const kuro = getKuroDockPoint(agentIndex);
-        const lift = {
-          x: kuro.x + 28 + agentIndex * 12,
-          y: kuro.y - (78 + agentIndex * 10),
-        };
-        cursorPosRef.current[agentIndex] = { ...kuro, rotate: headingBetween(kuro, lift) };
-        setCursors((prev) =>
-          prev.map((c, idx) =>
-            idx === agentIndex
-              ? {
-                  ...c,
-                  x: kuro.x,
-                  y: kuro.y,
-                  opacity: 1,
-                  scale: 0.15,
-                  rotate: headingBetween(kuro, lift),
-                  pulse: false,
-                  flight: "launch",
-                  moveMs: 80,
-                }
-              : c,
-          ),
-        );
-        await delay(40);
+
+        // Fan radially outward straight from visitor CustomCursor (0/2/3) or pixel dog (1=Kuro)
+        const splitAngles = [-2.45, -0.7, 2.35, 0.72];
+        const angle = splitAngles[agentIndex % splitAngles.length];
+        const lift = origin.fromVisitorCursor
+          ? {
+              x: Math.max(24, Math.min(window.innerWidth - 90, origin.x + Math.cos(angle) * 76)),
+              y: Math.max(24, Math.min(window.innerHeight - 40, origin.y + Math.sin(angle) * 62)),
+            }
+          : {
+              x: origin.x + 34 + agentIndex * 18,
+              y: origin.y - (82 + agentIndex * 12),
+            };
+
+        const ag = agentsRef.current[agentIndex];
+        if (ag) {
+          ag.tetherLife = origin.fromVisitorCursor ? 1 : 0;
+          ag.anchorX = origin.anchorX;
+          ag.anchorY = origin.anchorY;
+        }
+
+        moveAgentTo(agentIndex, origin, {
+          snap: true,
+          opacity: 1,
+          scale: 0.18,
+          flight: "launch",
+          rotate: headingBetween(origin, lift),
+        });
+        spawnSparks(origin.x, origin.y, resolveCrewAccent(ag, themeRef.current), 5);
+        await delay(28);
         if (!stillActive()) return;
-        // One smooth climb out of Kuro.
-        await moveCursor(agentIndex, lift, KURO_LAUNCH_MS, {
+        await moveCursor(agentIndex, lift, origin.fromVisitorCursor ? 220 : KURO_LAUNCH_MS, {
           scale: 1,
           flight: "launch",
         });
         if (!stillActive()) return;
-        setCursors((prev) =>
-          prev.map((c, idx) =>
-            idx === agentIndex
-              ? { ...c, flight: "work", scale: 1, pulse: false, moveMs: 160 }
-              : c,
-          ),
-        );
+        agentsRef.current[agentIndex].flight = "work";
         docked[agentIndex] = false;
       };
 
-      // Start tucked inside Kuro; workers pop out when they claim work.
-      setCursors(
-        AGENTS.map((agent, index) => {
-          const p = getKuroDockPoint(index);
-          cursorPosRef.current[index] = p;
-          docked[index] = true;
-          return {
-            ...agent,
-            index,
-            x: p.x,
-            y: p.y,
-            opacity: 0,
-            scale: 0.08,
-            rotate: 0,
-            pulse: false,
-            flight: "dock",
-          };
-        }),
-      );
+      // Tuck Kuro inside the corner pixel dog and Aryan/Ishani/Mayhem inside CustomCursor
+      const cursorOrigin = getCursorSpawnOrigin(0, getKuroDockPoint);
+      SWARM_CREW.forEach((_, index) => {
+        const p = getCursorSpawnOrigin(index, getKuroDockPoint);
+        moveAgentTo(index, p, {
+          snap: true,
+          opacity: 0,
+          scale: 0.12,
+          flight: "dock",
+          rotate: 0,
+        });
+        agentsRef.current[index].trail = [];
+        agentsRef.current[index].activeBox = null;
+        docked[index] = true;
+      });
 
-      await delay(60);
+      await delay(36);
       if (!stillActive()) return;
 
       emitKuroSwarm("launch");
-      await Promise.all(AGENTS.map((_, index) => emergeFromKuro(index, { quiet: true })));
+      if (cursorOrigin.fromVisitorCursor) emitCursorDispatch("split");
+      await Promise.all(SWARM_CREW.map((_, index) => emergeFromKuro(index, { quiet: true })));
       if (!stillActive()) return;
+
+      // Greet with signature page-aware quips from 2 crew members
+      const pageLines = SWARM_PAGE_LINES[storageKey] || SWARM_CREW[0].idleLines;
+      sayChat(0, pickRandom(pageLines), 2800);
+      window.setTimeout(() => {
+        if (stillActive()) sayChat(2, pickRandom(SWARM_CREW[2].idleLines), 2600);
+      }, 320);
 
       const tryEnqueue = (card) => {
         if (!card || enqueued.has(card) || revealedRef.current.has(card)) return;
@@ -1096,7 +1332,9 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         wake();
       };
 
-      pickStarterCards(cards).forEach(tryEnqueue);
+      const starters = pickStarterCards(cards);
+      starters.forEach(tryEnqueue);
+      const contentStarters = starters.filter((c) => c.tagName !== "HEADER");
 
       observerRef.current?.disconnect();
       const observer = new IntersectionObserver(
@@ -1106,10 +1344,31 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
             if (entry.isIntersecting) tryEnqueue(entry.target);
           });
         },
-        { root: null, rootMargin: "80px 0px", threshold: 0.08 },
+        { root: null, rootMargin: "220px 0px", threshold: 0.04 },
       );
       observerRef.current = observer;
       cards.forEach((card) => observer.observe(card));
+
+      let completedJobs = 0;
+      const agentLastCard = SWARM_CREW.map(() => null);
+
+      const chargeOnCard = async (agentIndex, targetCard, point, accentColor) => {
+        if (agentLastCard[agentIndex] === targetCard) return;
+        agentLastCard[agentIndex] = targetCard;
+        if (!targetCard || targetCard.tagName === "HEADER") return;
+        moveAgentTo(agentIndex, point, { flight: "work", pulse: true, scale: 0.88 });
+        spawnSparks(point.x, point.y, accentColor, 4);
+        await delay(CHARGE_DWELL_MS);
+      };
+
+      const finishCardPoint = ({ x, y }, finishingCard, finisherIndex) => {
+        const accent = resolveCrewAccent(SWARM_CREW[finisherIndex % SWARM_CREW.length], themeRef.current);
+        spawnSparks(x, y, accent, 8);
+        const cardQuip = resolveTargetQuip(finishingCard);
+        if (cardQuip && Math.random() < 0.72) {
+          sayChat(finisherIndex, cardQuip.text, 2400);
+        }
+      };
 
       const runJob = async (agentIndex, job) => {
         const { card } = job;
@@ -1118,8 +1377,21 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         if (!p || p.done) return;
         p.busy += 1;
 
+        const notifyCardDone = (pt) => finishCardPoint(pt, card, agentIndex);
+
         try {
           if (revealedRef.current.has(card)) return;
+          const accent = resolveCrewAccent(SWARM_CREW[agentIndex], themeRef.current);
+          const isHeader = card.tagName === "HEADER";
+
+          // Occasional cheeky personality chatter mid-build
+          completedJobs += 1;
+          if (completedJobs % 10 === 0) {
+            const member = SWARM_CREW[agentIndex];
+            const pool = agentIndex === 0 && pageLines.length ? pageLines : member.idleLines;
+            sayChat(agentIndex, pickRandom(pool), 950);
+          }
+
           if (job.type === "edge") {
             const pad = 2;
             const rect = card.getBoundingClientRect();
@@ -1156,19 +1428,35 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
               };
               return liveMap[job.edge] || to;
             };
+            const showMarquee = !isHeader && (job.edge === "top" || job.edge === "right");
             await flyDiagonal(agentIndex, from);
+            if (!stillActive()) return;
+            await chargeOnCard(agentIndex, card, from, accent);
             if (!stillActive()) return;
             await paintWhileMoving(
               agentIndex,
               to,
-              STROKE_MS,
+              isHeader ? Math.round(STROKE_MS * 0.65) : STROKE_MS,
               (amount) => {
                 card.style.setProperty(prop, `${amount * 100}%`);
               },
               liveEnd,
+              showMarquee
+                ? (amount) => {
+                    const r = card.getBoundingClientRect();
+                    return {
+                      sx: r.left - 4,
+                      sy: r.top - 4,
+                      w: (r.width + 8) * amount,
+                      h: (r.height + 8) * Math.min(1, amount * 1.15),
+                    };
+                  }
+                : null,
             );
+            const endCorner = liveEnd();
+            spawnSparks(endCorner.x, endCorner.y, accent, 4);
             p.edges[job.edge] = true;
-            maybeFinishCard(card, progress);
+            maybeFinishCard(card, progress, notifyCardDone);
             return;
           }
 
@@ -1185,6 +1473,8 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
             };
             await flyDiagonal(agentIndex, liveStart());
             if (!stillActive()) return;
+            await chargeOnCard(agentIndex, card, liveStart(), accent);
+            if (!stillActive()) return;
             await paintWhileMoving(
               agentIndex,
               liveEnd(),
@@ -1194,11 +1484,20 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
                 card.style.setProperty("--media-reveal", `${amount * 100}%`);
               },
               liveEnd,
+              (amount) => {
+                const m = el.getBoundingClientRect();
+                return {
+                  sx: m.left,
+                  sy: m.top,
+                  w: m.width * amount,
+                  h: m.height,
+                };
+              },
             );
             el.style.clipPath = "none";
             el.setAttribute("data-media-open", "");
             p.media = true;
-            maybeFinishCard(card, progress);
+            maybeFinishCard(card, progress, notifyCardDone);
             return;
           }
 
@@ -1208,10 +1507,11 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
             el.setAttribute("data-writing", "");
             if (job.plain && text) {
               el.textContent = "";
+              const stepSize = Math.max(2, Math.ceil(text.length / 7));
               await flyDiagonal(agentIndex, caretPoint(el));
-              for (let i = 0; i < text.length; i += TYPE_CHUNK) {
+              for (let i = 0; i < text.length; i += stepSize) {
                 if (!stillActive()) return;
-                el.textContent = text.slice(0, i + TYPE_CHUNK);
+                el.textContent = text.slice(0, i + stepSize);
                 await moveCursor(agentIndex, caretPoint(el), TYPE_MS, {
                   live: () => caretPoint(el),
                 });
@@ -1223,13 +1523,13 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
                 pulse: true,
                 live: () => centerOf(el),
               });
-              await delay(60);
+              await delay(25);
             }
             el.removeAttribute("data-writing");
             el.setAttribute("data-written", "");
             p.titleLeft = Math.max(0, (p.titleLeft || 1) - 1);
             p.title = p.titleLeft <= 0;
-            maybeFinishCard(card, progress);
+            maybeFinishCard(card, progress, notifyCardDone);
             return;
           }
 
@@ -1238,11 +1538,12 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
             el.setAttribute("data-writing", "");
             if (job.plain && job.text) {
               const text = truncateBlurb(job.text);
+              const stepSize = Math.max(3, Math.ceil(text.length / 7));
               el.textContent = "";
               await flyDiagonal(agentIndex, caretPoint(el));
-              for (let i = 0; i < text.length; i += TYPE_CHUNK) {
+              for (let i = 0; i < text.length; i += stepSize) {
                 if (!stillActive()) return;
-                el.textContent = text.slice(0, i + TYPE_CHUNK);
+                el.textContent = text.slice(0, i + stepSize);
                 await moveCursor(agentIndex, caretPoint(el), TYPE_MS, {
                   live: () => caretPoint(el),
                 });
@@ -1254,28 +1555,30 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
                 pulse: true,
                 live: () => centerOf(el),
               });
-              await delay(60);
+              await delay(25);
             }
             el.removeAttribute("data-writing");
             el.setAttribute("data-written", "");
             p.blurbLeft = Math.max(0, (p.blurbLeft || 1) - 1);
             p.blurb = p.blurbLeft <= 0;
-            maybeFinishCard(card, progress);
+            maybeFinishCard(card, progress, notifyCardDone);
             return;
           }
 
           if (job.type === "meta") {
             await flyDiagonal(agentIndex, centerOf(job.el));
             if (!stillActive()) return;
-            await moveCursor(agentIndex, centerOf(job.el), META_TAP_MS, {
+            const cPt = centerOf(job.el);
+            await moveCursor(agentIndex, cPt, META_TAP_MS, {
               pulse: true,
-              scale: 1.08,
+              scale: 1.1,
               live: () => centerOf(job.el),
             });
+            spawnSparks(cPt.x, cPt.y, accent, 3);
             job.el.setAttribute("data-built", "");
             p.metaLeft = Math.max(0, p.metaLeft - 1);
-            await delay(40);
-            maybeFinishCard(card, progress);
+            await delay(18);
+            maybeFinishCard(card, progress, notifyCardDone);
           }
         } finally {
           p.busy = Math.max(0, p.busy - 1);
@@ -1305,9 +1608,11 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       };
 
       const worker = async (agentIndex) => {
-        let preferCard = null;
+        let preferCard =
+          agentIndex === 0 && starters[0]?.tagName === "HEADER"
+            ? starters[0]
+            : contentStarters[agentIndex % Math.max(1, contentStarters.length)] || starters[0] || null;
         while (stillActive()) {
-          // Drop jobs for cards the user already opened.
           while (queue.length && revealedRef.current.has(queue[0].card)) {
             queue.shift();
           }
@@ -1342,15 +1647,15 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         }
       };
 
-      await Promise.all(AGENTS.map((_, index) => worker(index)));
+      await Promise.all(SWARM_CREW.map((_, index) => worker(index)));
       if (!stillActive()) return;
 
       await Promise.all(
-        AGENTS.map(async (_, index) => {
+        SWARM_CREW.map(async (_, index) => {
           if (!docked[index]) await dockIntoKuro(index);
         }),
       );
-      await delay(180);
+      await delay(160);
       if (!stillActive()) return;
 
       cards.forEach((card) => {
@@ -1361,12 +1666,18 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       sessionStorage.setItem(key, "true");
       finish();
     },
-    [storageKey, resolveScope, delay, clearTimers, finish],
+    [storageKey, resolveScope, delay, clearTimers, finish, moveAgentTo, sayChat, spawnSparks, startPhysicsLoop, stopPhysicsLoop],
   );
 
   const runSyncBuild = useCallback(
     async ({ force = false } = {}) => {
-      if (playingRef.current) return;
+      if (playingRef.current) {
+        if (!force) return;
+        generationRef.current += 1;
+        clearTimers();
+        playingRef.current = false;
+        stopPhysicsLoop();
+      }
       if (!eligibleRef.current) return;
       if (!enabledRef.current && !force) return;
 
@@ -1390,6 +1701,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       playingRef.current = true;
       clearTimers();
       setPlaying(true);
+      startPhysicsLoop();
 
       cards.forEach((card) => {
         stashOriginals(card, originalsRef.current);
@@ -1409,23 +1721,16 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         playingRef.current && generationRef.current === generation;
 
       const moveCursor = async (agentIndex, point, ms = PEN_MS) => {
-        setCursors((prev) =>
-          prev.map((c, idx) => {
-            if (idx !== agentIndex) return c;
-            return { ...c, x: point.x, y: point.y, opacity: 1, scale: 1 };
-          }),
-        );
+        moveAgentTo(agentIndex, point, { opacity: 1, scale: 1, flight: "work" });
         await delay(ms);
       };
 
-      setCursors(
-        AGENTS.map((agent, index) => {
-          const p = spawnPoint(index, vw, vh);
-          return { ...agent, index, x: p.x, y: p.y, opacity: 1, scale: 1 };
-        }),
-      );
+      SWARM_CREW.forEach((_, index) => {
+        const p = spawnPoint(index, vw, vh);
+        moveAgentTo(index, p, { snap: true, opacity: 1, scale: 1, flight: "work" });
+      });
 
-      await delay(160);
+      await delay(150);
       if (!stillActive()) return;
 
       const rows = groupIntoRows(cards);
@@ -1441,22 +1746,20 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
           await smoothScrollTo(Math.max(0, docTop(row[0]) - 110));
           ignoreAbortRef.current = false;
           if (!stillActive()) return;
-          await delay(60);
+          await delay(50);
 
-          setCursors((prev) =>
-            prev.map((c, idx) => ({
-              ...c,
-              opacity: idx < row.length ? 1 : 0.15,
-            })),
-          );
+          SWARM_CREW.forEach((_, idx) => {
+            agentsRef.current[idx].targetOpacity = idx < row.length ? 1 : 0.15;
+          });
 
           await Promise.all(
             row.map((card, idx) => {
               const fast = useFastSweep && builtCount + idx >= FULL_TYPE_LIMIT;
-              const agentIndex = idx % AGENTS.length;
+              const agentIndex = idx % SWARM_CREW.length;
               return buildOneCard(card, agentIndex, {
                 fast,
                 stillActive,
+                delayFn: delay,
                 moveCursor,
               });
             }),
@@ -1464,17 +1767,14 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
 
           builtCount += row.length;
           if (!stillActive()) return;
-          await delay(50);
+          await delay(45);
         }
 
         if (!stillActive()) return;
 
-        setCursors((prev) =>
-          prev.map((c, i) => {
-            const p = exitPoint(i, vw, vh);
-            return { ...c, x: p.x, y: p.y, opacity: 0, scale: 0.9 };
-          }),
-        );
+        SWARM_CREW.forEach((_, i) => {
+          moveAgentTo(i, exitPoint(i, vw, vh), { opacity: 0, scale: 0.9, flight: "dock" });
+        });
 
         await delay(240);
         if (!stillActive()) return;
@@ -1495,7 +1795,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         ignoreAbortRef.current = false;
       }
     },
-    [storageKey, resolveScope, delay, clearTimers, finish, buildOneCard],
+    [storageKey, resolveScope, delay, clearTimers, finish, buildOneCard, moveAgentTo, startPhysicsLoop, stopPhysicsLoop],
   );
 
   const runBuild = chaos ? runChaosBuild : runSyncBuild;
@@ -1519,7 +1819,6 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
 
   useEffect(() => {
     if (!eligible || !enabled) return undefined;
-    // Already played this tab session - show finished cards, never auto-replay on menu nav.
     if (sessionStorage.getItem(storageKeyFor(storageKey))) {
       revealAll(resolveScope());
       return undefined;
@@ -1529,7 +1828,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
     const timer = window.setTimeout(() => {
       if (cancelled) return;
       runBuild({ force: false });
-    }, 200);
+    }, 180);
 
     return () => {
       cancelled = true;
@@ -1558,6 +1857,11 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
   useEffect(() => {
     if (!playing) return undefined;
 
+    const onPointerMove = (event) => {
+      visitorPointerRef.current = { x: event.clientX, y: event.clientY, active: true };
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
     if (chaos) {
       const onClickReveal = (event) => {
         if (!playingRef.current) return;
@@ -1566,11 +1870,12 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       };
       window.addEventListener("pointerdown", onClickReveal, { passive: true });
       return () => {
+        window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerdown", onClickReveal);
       };
     }
 
-    const onAbort = (_event) => {
+    const onAbort = () => {
       if (!playingRef.current) return;
       if (ignoreAbortRef.current) return;
       abortAndReveal();
@@ -1581,6 +1886,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
     window.addEventListener("pointerdown", onAbort, { passive: true });
 
     return () => {
+      window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("wheel", onAbort);
       window.removeEventListener("touchmove", onAbort);
       window.removeEventListener("pointerdown", onAbort);
@@ -1592,6 +1898,7 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       generationRef.current += 1;
       clearTimers();
       playingRef.current = false;
+      stopPhysicsLoop();
       if (observerRef.current) {
         observerRef.current.disconnect();
         observerRef.current = null;
@@ -1607,29 +1914,32 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         });
       }
     },
-    [clearTimers, scopeRef, storageKey],
+    [clearTimers, scopeRef, storageKey, stopPhysicsLoop],
   );
 
   if (!eligible) return null;
 
   return createPortal(
     <>
-      {playing &&
-        cursors.map((c) => (
-          <AgentCursorSprite
-            key={c.id}
-            label={c.label}
-            accent={c.accent}
-            x={c.x}
-            y={c.y}
-            opacity={c.opacity}
-            scale={c.scale}
-            rotate={c.rotate || 0}
-            pulse={c.pulse}
-            flight={c.flight || "work"}
-            moveMs={c.moveMs || 140}
-          />
-        ))}
+      {playing && (
+        <canvas
+          ref={canvasRef}
+          className="fixed inset-0 pointer-events-none w-full h-full"
+          style={{ zIndex: INTRO_Z - 1 }}
+          aria-hidden="true"
+        />
+      )}
+      {playing && (
+        <CrewCursorSprites
+          zIndex={INTRO_Z}
+          nodeClassName="swarm-agent-node"
+          cursorRefs={cursorElsRef}
+          pointerRefs={pointerElsRef}
+          planeRefs={planeElsRef}
+          pillRefs={pillElsRef}
+          chatRefs={chatElsRef}
+        />
+      )}
     </>,
     document.body,
   );

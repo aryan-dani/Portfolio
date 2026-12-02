@@ -16,10 +16,10 @@ const TypeWriter = memo(function TypeWriter({
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const firstText = Array.isArray(texts) && texts.length ? texts[0] : "";
-  const [displayText, setDisplayText] = useState(prefersReduced ? firstText : "");
+  const [displayText, setDisplayText] = useState(firstText);
   const indexRef = useRef(0);
-  const phaseRef = useRef("typing"); // typing | pausing | deleting
-  const textRef = useRef("");
+  const phaseRef = useRef("pausing"); // typing | pausing | deleting
+  const textRef = useRef(firstText);
   const textsRef = useRef(texts);
   textsRef.current = texts;
 
@@ -34,10 +34,11 @@ const TypeWriter = memo(function TypeWriter({
     }
 
     let timer = 0;
-    textRef.current = "";
+    const initial = roles[0] || "";
+    textRef.current = initial;
     indexRef.current = 0;
-    phaseRef.current = "typing";
-    setDisplayText("");
+    phaseRef.current = "pausing";
+    setDisplayText(initial);
 
     const schedule = (ms) => {
       clearTimeout(timer);
@@ -61,10 +62,12 @@ const TypeWriter = memo(function TypeWriter({
 
       if (phase === "deleting") {
         if (current.length <= 1) {
-          textRef.current = "";
-          setDisplayText("");
+          const nextIdx = (indexRef.current + 1) % list.length;
+          indexRef.current = nextIdx;
           phaseRef.current = "typing";
-          indexRef.current = (indexRef.current + 1) % list.length;
+          const seed = (list[nextIdx] || "").slice(0, 1);
+          textRef.current = seed;
+          setDisplayText(seed);
           schedule(speed);
           return;
         }
@@ -89,7 +92,7 @@ const TypeWriter = memo(function TypeWriter({
       schedule(speed);
     };
 
-    schedule(320);
+    schedule(pauseTime);
     return () => clearTimeout(timer);
   }, [speed, deleteSpeed, pauseTime]);
 

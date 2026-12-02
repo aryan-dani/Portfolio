@@ -9,7 +9,11 @@ import { usePageSEO } from "../../utils/seo";
 import ProjectCard from "../../components/ProjectCard/ProjectCard";
 import ProjectModal from "../../components/ProjectModal/ProjectModal";
 import PageHeader from "../../components/PageHeader/PageHeader";
-import CardBuildSwarm from "../../components/Swarm";
+import CardBuildSwarm from "../../components/CardBuildSwarm/CardBuildSwarm";
+import {
+  TOGGLE_CREW_SWARM_EVENT,
+  CREW_SWARM_STATE_EVENT,
+} from "../../data/swarmCrew";
 import MagneticLink from "../../components/MagneticLink/MagneticLink";
 import { useAchievements } from "../../context/AchievementContext";
 import { PRIMARY_CTA } from "../../data/availability";
@@ -27,6 +31,13 @@ function Projects() {
   const { track } = useAchievements();
   const scopeRef = useRef(null);
   const [swarmEnabled, setSwarmEnabled] = useState(true);
+  const [crewActive, setCrewActive] = useState(false);
+
+  useEffect(() => {
+    const sync = (event) => setCrewActive(Boolean(event?.detail?.active));
+    window.addEventListener(CREW_SWARM_STATE_EVENT, sync);
+    return () => window.removeEventListener(CREW_SWARM_STATE_EVENT, sync);
+  }, []);
   const buildEnabled =
     searchTerm === "" && activeFilter === "all" && selectedTags.length === 0;
 
@@ -156,6 +167,20 @@ function Projects() {
                   Replay build
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent(TOGGLE_CREW_SWARM_EVENT))}
+                aria-pressed={crewActive}
+                title="Toggle live 4-cursor crew flock (Ctrl+Alt+S)"
+                className={`hidden md:inline-flex items-center gap-1.5 border-2 border-outline px-3 py-2 font-label-bold text-[11px] tracking-[0.12em] transition-all cursor-none ${
+                  crewActive
+                    ? "bg-primary-container text-on-primary-container shadow-[2px_2px_0_0_var(--shadow-color)] translate-x-px translate-y-px"
+                    : "bg-surface text-on-surface shadow-[4px_4px_0_0_var(--shadow-color)] hover:translate-x-px hover:translate-y-px hover:shadow-[2px_2px_0_0_var(--shadow-color)]"
+                }`}
+              >
+                <span className={`inline-block h-1.5 w-1.5 ${crewActive ? "bg-green-400 animate-pulse" : "bg-current"}`} aria-hidden="true" />
+                <span>{crewActive ? "Dock crew" : "Crew swarm"}</span>
+              </button>
             </div>
           </motion.div>
 

@@ -14,6 +14,7 @@ import { getAssetPath } from "../../utils/paths";
 import { usePageSEO } from "../../utils/seo";
 import PageHeader from "../../components/PageHeader/PageHeader";
 import CardBuildSwarm from "../../components/CardBuildSwarm/CardBuildSwarm";
+import ProgressiveImage from "../../components/ProgressiveImage/ProgressiveImage";
 import {
   containerVariants,
   cardVariants,
@@ -169,25 +170,60 @@ const ResearchCard = memo(function ResearchCard({ paper, index, isSelected, onSe
       >
         <div
           data-build-part="media"
-          className="border-b-4 border-outline bg-hatch p-5 md:p-6 flex flex-col gap-3 relative overflow-hidden min-h-[140px]"
+          className={`border-b-4 border-outline relative overflow-hidden ${
+            paper.coverImage
+              ? "h-56 md:h-60 bg-white flex flex-col justify-end p-4 md:p-5"
+              : "bg-hatch p-5 md:p-6 flex flex-col justify-end gap-3 min-h-[140px]"
+          }`}
         >
-          <div className="absolute inset-0 animate-shimmer opacity-20 pointer-events-none" />
-          <div className="flex flex-wrap gap-2 relative z-10">
-            <span className="bg-on-background text-background border-2 border-outline px-2 py-1 font-label-bold text-[10px]  shadow-[2px_2px_0px_0px_var(--shadow-color)]">
-              {paper.year}
-            </span>
-            <span className="bg-surface text-on-surface border-2 border-outline px-2 py-1 font-label-bold text-[10px]  shadow-[2px_2px_0px_0px_var(--shadow-color)]">
-              {paper.category}
-            </span>
-            {paper.status && (
-              <span className="bg-primary-container text-on-primary-container border-2 border-outline px-2 py-1 font-label-bold text-[10px]  shadow-[2px_2px_0px_0px_var(--shadow-color)]">
-                {paper.status}
+          {paper.coverImage ? (
+            <>
+              <div className="absolute inset-0 z-0 pointer-events-none">
+                <ProgressiveImage
+                  src={getAssetPath(paper.coverImage)}
+                  alt={paper.coverAlt || `${paper.title} paper first page preview`}
+                  width="960"
+                  height="602"
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  className="h-full w-full"
+                  imgClassName="w-full h-full object-cover object-top gpu-layer"
+                  hoverScale
+                />
+              </div>
+              <div
+                className="absolute inset-x-0 bottom-0 h-24 z-[1] bg-gradient-to-t from-[var(--color-surface)] via-[var(--color-surface)]/85 to-transparent pointer-events-none"
+                aria-hidden="true"
+              />
+            </>
+          ) : (
+            <div className="absolute inset-0 animate-shimmer opacity-20 pointer-events-none" />
+          )}
+          <div className="relative z-10 flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
+              <span className="bg-on-background text-background border-2 border-outline px-2 py-1 font-label-bold text-[10px] shadow-[2px_2px_0px_0px_var(--shadow-color)]">
+                {paper.year}
               </span>
-            )}
+              <span className="bg-surface text-on-surface border-2 border-outline px-2 py-1 font-label-bold text-[10px] shadow-[2px_2px_0px_0px_var(--shadow-color)]">
+                {paper.category}
+              </span>
+              {paper.status && (
+                <span className="bg-primary-container text-on-primary-container border-2 border-outline px-2 py-1 font-label-bold text-[10px] shadow-[2px_2px_0px_0px_var(--shadow-color)]">
+                  {paper.status}
+                </span>
+              )}
+            </div>
+            <p
+              className={
+                paper.coverImage
+                  ? "inline-block w-fit bg-surface/95 text-on-surface border-2 border-outline px-2.5 py-0.5 font-label-bold text-[11px] tracking-widest shadow-[2px_2px_0px_0px_var(--shadow-color)]"
+                  : "font-label-bold text-xs tracking-widest text-on-surface-variant"
+              }
+            >
+              {paper.venue}
+            </p>
           </div>
-          <p className="font-label-bold text-xs  tracking-widest text-on-surface-variant relative z-10">
-            {paper.venue}
-          </p>
         </div>
 
         <div className="p-6 md:p-7 flex flex-col grow gap-4">

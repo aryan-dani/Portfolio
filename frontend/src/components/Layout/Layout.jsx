@@ -8,30 +8,68 @@ import OnboardingHint from "../OnboardingHint/OnboardingHint";
 import InstallPrompt from "../InstallPrompt/InstallPrompt";
 import CrtExitBanner from "../CrtExitBanner/CrtExitBanner";
 import { useKeyboardNav } from "../../hooks/useKeyboardNav";
+import { TOGGLE_CREW_SWARM_EVENT } from "../../data/swarmCrew";
+import {
+  markPendingCrewLaunch,
+  isCrewListenerReady,
+  setVisitorPointer,
+} from "../../utils/pointerBridge";
 const CommandPalette = lazy(() => import("../CommandPalette/CommandPalette"));
+const CrewCompanion = lazy(() => import("../Swarm/CrewCompanion"));
 
 const Layout = memo(function Layout({ children }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteMounted, setPaletteMounted] = useState(false);
+  const [crewMounted, setCrewMounted] = useState(false);
   const showShortcuts = useCallback(() => setShortcutsOpen(true), []);
   useKeyboardNav({ onShowShortcuts: showShortcuts });
 
   useEffect(() => {
     const mountPalette = () => setPaletteMounted(true);
+    const mountCrew = () => {
+      setCrewMounted(true);
+    };
 
     const onKeyDown = (event) => {
       if ((event.ctrlKey || event.metaKey || event.altKey) && event.code === "KeyK") {
         mountPalette();
       }
+      if (event.ctrlKey && event.altKey && event.code === "KeyS") {
+        if (!isCrewListenerReady()) markPendingCrewLaunch();
+        mountCrew();
+      }
+    };
+
+    const onCrewDemand = (event) => {
+      if (!isCrewListenerReady() && event?.detail?.active !== false) {
+        markPendingCrewLaunch();
+      }
+      mountCrew();
+    };
+
+    const onDoubleClick = (event) => {
+      if (event.target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+      setVisitorPointer({ x: event.clientX, y: event.clientY, active: true });
+      if (!isCrewListenerReady()) {
+        markPendingCrewLaunch();
+        mountCrew();
+      }
     };
 
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("dblclick", onDoubleClick);
+    window.addEventListener(TOGGLE_CREW_SWARM_EVENT, onCrewDemand);
 
     const idle = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 2500));
-    const handle = idle(mountPalette);
+    const handle = idle(() => {
+      mountPalette();
+      mountCrew();
+    });
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("dblclick", onDoubleClick);
+      window.removeEventListener(TOGGLE_CREW_SWARM_EVENT, onCrewDemand);
       if (window.cancelIdleCallback) {
         window.cancelIdleCallback(handle);
       } else {
@@ -58,6 +96,11 @@ const Layout = memo(function Layout({ children }) {
       {paletteMounted && (
         <Suspense fallback={null}>
           <CommandPalette />
+        </Suspense>
+      )}
+      {crewMounted && (
+        <Suspense fallback={null}>
+          <CrewCompanion />
         </Suspense>
       )}
       <OnboardingHint />

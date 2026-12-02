@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { writeStorage } from "../../utils/storage";
 import { MOBILE_LITE_QUERY } from "../../utils/device";
+import { SWARM_CREW } from "../../data/swarmCrew";
 import { CLIPPINGS, NAME, PHONE_CLIP_INDEXES } from "./clippings";
 import "./GroundedIntro.scss";
 
@@ -29,7 +30,7 @@ const EASE_TRAVEL = "cubic-bezier(0.65, 0, 0.2, 1)";
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const EASE_DRAW = "cubic-bezier(0.45, 0, 0.2, 1)";
 
-const AGENT_LABELS = ["Bot 01", "Bot 02", "Bot 03", "Bot 04"];
+const CREW_AGENTS = SWARM_CREW;
 
 function isPhoneLite() {
   return typeof window !== "undefined" && window.matchMedia(MOBILE_LITE_QUERY).matches;
@@ -279,8 +280,29 @@ const GroundedIntro = memo(function GroundedIntro() {
         frame.bars.push({ bar, edge });
 
         if (phone) return;
+        const member = CREW_AGENTS[i % CREW_AGENTS.length];
+        const isDarkTheme = html.classList.contains("dark");
+        const isCrtTheme = html.classList.contains("crt-mode");
+        const accent = isCrtTheme
+          ? member.accentCrt
+          : isDarkTheme
+            ? member.accentDark
+            : member.accentLight;
         const agent = el("gi__fly gi__agent");
-        agent.append(el("gi__agent-dot"), el("gi__agent-label", AGENT_LABELS[i]));
+        agent.style.setProperty("--agent-accent", accent);
+        const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        arrow.setAttribute("viewBox", "0 0 20 22");
+        arrow.setAttribute("width", "18");
+        arrow.setAttribute("height", "20");
+        arrow.setAttribute("class", "gi__agent-pointer");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M2 2 L2 18 L6.8 13.8 L15.5 13.8 Z");
+        path.setAttribute("fill", accent);
+        path.setAttribute("stroke", "#f8f7f4");
+        path.setAttribute("stroke-width", "1.8");
+        path.setAttribute("stroke-linejoin", "miter");
+        arrow.appendChild(path);
+        agent.append(arrow, el("gi__agent-label", member.label));
         layer.append(agent);
         const [cx, cy] = corners[i];
         const [nx, ny] = corners[(i + 1) % 4];

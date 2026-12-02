@@ -9,6 +9,7 @@ const GLOBAL_SHORTCUTS = [
   { keys: ["?"], label: "Show this guide" },
   { keys: ["Ctrl/Alt", "D"], label: "Toggle dev HUD" },
   { keys: ["Ctrl/Alt", "C"], label: "Toggle native cursor" },
+  { keys: ["Ctrl+Alt", "S"], label: "Summon / dock 4-cursor crew swarm" },
   { keys: ["Alt", "←"], label: "Previous page" },
   { keys: ["Alt", "→"], label: "Next page" },
   { keys: ["Esc"], label: "Close overlays" },

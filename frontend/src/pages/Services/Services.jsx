@@ -277,7 +277,6 @@ const Services = memo(function Services() {
  variants={containerVariants}
  >
  <motion.header
- data-build-card=""
  className="relative isolate overflow-hidden border-b-2 border-outline pb-8 mt-4 flex flex-col gap-5"
  variants={itemVariants}
  >

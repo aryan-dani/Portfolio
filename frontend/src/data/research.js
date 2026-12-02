@@ -13,6 +13,9 @@ export const researchPapers = [
     status: "Published",
     pdfUrl: "/research-paper.pdf",
     pdfFileName: "Final_Research_Paper.pdf",
+    coverImage: "/Images/Research/Threat_Detection_Paper.png",
+    coverAlt:
+      "First page preview of Real-Time Multi-Modal Threat Detection IEEE paper by Aryan Dani and co-authors",
     projectId: 5,
     projectUrl: "https://aryan-dani.github.io/Threat_Detection_System/",
     githubUrl: "https://github.com/aryan-dani/Threat_Detection_System",

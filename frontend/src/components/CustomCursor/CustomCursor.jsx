@@ -2,25 +2,24 @@ import { useCallback, useEffect, useRef, useState, memo } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { readStorage, writeStorage } from "../../utils/storage";
+import { REDUCED_MOTION_QUERY } from "../../utils/device";
+import { CURSOR_DISPATCH_EVENT, setVisitorPointer } from "../../utils/pointerBridge";
 
 /* ────────────────────────────────────────────────────────────
-   High-Performance Custom Cursor
-   - Direct DOM updates via refs bypass React and Framer Motion loops for 0-lag position tracking.
-   - Snappy spring-like compositor-driven transitions for outer trail.
-   - Automatically sample luminance for dynamic background contrast.
+   Calm Architectural Crosshair Cursor + Spawn Dispatch Pulse
+   - Direct DOM & lightweight pulse canvas (no spinning clutter).
+   - Broadcasts exact pointer coords via pointerBridge so crew cursors
+     legitimately split out of and return to the visitor's cursor.
+   - Sleeps RAF immediately at rest for ~0% idle CPU.
    ──────────────────────────────────────────────────────────── */
 const LIGHT = "#f8f7f4";
-const DARK  = "#131316";
+const DARK = "#131316";
 const CRT_PHOSPHOR = "#39ff14";
 const CRT_BG = "#050805";
 const NATIVE_CURSOR_KEY = "portfolio_native_cursor";
 const CUSTOM_CURSOR_CLASS = "custom-cursor-active";
 const CUSTOM_CURSOR_PORTAL_CLASS = "portfolio-custom-cursor";
-/** Above shortcuts overlay (100011) so the cursor stays visible on modals */
 const CURSOR_Z_INDEX = 100020;
-
-/** Chase speed of each follower (0-1 per frame); slower means farther behind. */
-const TRAIL_FACTORS = [0.17, 0.115, 0.075];
 
 const parseColor = (str) => {
   if (!str || str === "transparent" || str === "rgba(0, 0, 0, 0)") return null;
@@ -33,7 +32,7 @@ const getEffectiveBgLuminance = (el) => {
   let node = el;
   while (node && node !== document.documentElement) {
     const style = window.getComputedStyle(node);
-    if (style.pointerEvents === "none" && parseInt(style.zIndex) >= 9999) {
+    if (style.pointerEvents === "none" && parseInt(style.zIndex, 10) >= 9999) {
       node = node.parentElement;
       continue;
     }
@@ -50,6 +49,26 @@ const getEffectiveBgLuminance = (el) => {
   return null;
 };
 
+function resolveSemanticBadge(target) {
+  if (!target || !target.closest) return "";
+  if (target.closest("[data-kuro-dock]")) return "PET KURO";
+
+  const linkOrBtn = target.closest("a, button, [role='button'], [data-build-card]");
+  if (!linkOrBtn) return "";
+
+  const href = linkOrBtn.getAttribute("href") || "";
+  const label = `${linkOrBtn.getAttribute("aria-label") || ""} ${linkOrBtn.textContent || ""}`.toLowerCase();
+
+  if (href.includes("csimitwpu") || label.includes("csi mit-wpu")) return "CSIMITWPU";
+  if (href.startsWith("/work/")) return "CASE STUDY";
+  if (href.includes("github.com")) return "SOURCE";
+  if (linkOrBtn.hasAttribute("download")) return "DOWNLOAD";
+  if (label.includes("copy email") || label === "copy") return "COPY";
+  if (label.includes("replay")) return "SPAWN CREW";
+  if (href && /^https?:\/\//.test(href)) return "OPEN";
+  return "";
+}
+
 const CustomCursor = memo(function CustomCursor() {
   const { theme, crtMode } = useTheme();
   const isDark = crtMode || theme === "dark";
@@ -64,9 +83,11 @@ const CustomCursor = memo(function CustomCursor() {
           isHover,
         };
       }
-      const primaryColor = darkBg ? LIGHT : DARK;
-      const invertedColor = darkBg ? DARK : LIGHT;
-      return { primary: primaryColor, inverted: invertedColor, isHover };
+      return {
+        primary: darkBg ? LIGHT : DARK,
+        inverted: darkBg ? DARK : LIGHT,
+        isHover,
+      };
     },
     [crtMode],
   );
@@ -77,36 +98,35 @@ const CustomCursor = memo(function CustomCursor() {
   const [nativeCursor, setNativeCursor] = useState(
     () => readStorage(NATIVE_CURSOR_KEY) === "true",
   );
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(REDUCED_MOTION_QUERY).matches,
+  );
 
   const innerRef = useRef(null);
   const outerRef = useRef(null);
+  const badgeRef = useRef(null);
   const portalRef = useRef(null);
   const visibleRef = useRef(false);
   const frameHiddenRef = useRef(false);
   const cursorStateRef = useRef(cursorState);
   const onDarkBgRef = useRef(onDarkBg);
+
   const hoverTargetRef = useRef(null);
   const hoverRafRef = useRef(0);
   const luminanceCacheRef = useRef(new WeakMap());
   const lastLuminanceElRef = useRef(null);
   const lastLuminanceValRef = useRef(null);
 
-  // Position tracking refs
   const mousePosRef = useRef({ x: -100, y: -100 });
-  const innerPosRef = useRef({ x: -100, y: -100 });
   const outerPosRef = useRef({ x: -100, y: -100 });
-  const diamondRotateRef = useRef(0);
   const clickScaleInnerRef = useRef(1);
   const clickScaleOuterRef = useRef(1);
+  const rotateRef = useRef(0);
   const loopActiveRef = useRef(false);
-  // A small swarm of followers: each chases the one before it, a little slower.
-  const trailRefs = useRef([]);
-  const trailPosRef = useRef(TRAIL_FACTORS.map(() => ({ x: -100, y: -100 })));
+  const lastTickRef = useRef(0);
 
   const isHoverState = cursorState === "hover" || cursorState === "image";
   const shouldRenderCursor = cursorState !== "hidden";
-  const isHoverStateRef = useRef(isHoverState);
-  isHoverStateRef.current = isHoverState;
 
   useEffect(() => {
     onDarkBgRef.current = isDark;
@@ -114,15 +134,24 @@ const CustomCursor = memo(function CustomCursor() {
   }, [theme, crtMode, isDark]);
 
   useEffect(() => {
+    const media = window.matchMedia(REDUCED_MOTION_QUERY);
+    const sync = () => setReducedMotion(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle("native-cursor", nativeCursor);
     document.documentElement.classList.toggle(CUSTOM_CURSOR_CLASS, !nativeCursor);
     writeStorage(NATIVE_CURSOR_KEY, String(nativeCursor));
+    if (nativeCursor) {
+      setVisitorPointer({ active: false });
+    }
     return () => {
       document.documentElement.classList.remove(CUSTOM_CURSOR_CLASS);
     };
   }, [nativeCursor]);
 
-  // Ctrl/Alt+C toggles between the custom and native cursor (documented in shortcuts overlay)
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.code !== "KeyC" || !event.ctrlKey || !event.altKey) return;
@@ -135,87 +164,101 @@ const CustomCursor = memo(function CustomCursor() {
   }, []);
 
   useEffect(() => {
-    if (nativeCursor || window.matchMedia("(pointer: coarse)").matches) return;
+    if (nativeCursor || window.matchMedia("(pointer: coarse)").matches) return undefined;
 
-    const tick = () => {
+    const triggerRipple = (x, y, { dashed = false, scale = 2.6 } = {}) => {
+      if (reducedMotion || !portalRef.current || x < 0 || y < 0) return;
+      const host = portalRef.current;
+      const ring = document.createElement("div");
+      const { primary, isHover } = resolveColors(onDarkBgRef.current, cursorStateRef.current);
+      const rot = isHover ? " rotate(45deg)" : "";
+      Object.assign(ring.style, {
+        position: "absolute",
+        left: `${x}px`,
+        top: `${y}px`,
+        width: "18px",
+        height: "18px",
+        marginLeft: "-9px",
+        marginTop: "-9px",
+        border: `2px ${dashed ? "dashed" : "solid"} ${primary}`,
+        pointerEvents: "none",
+      });
+      host.appendChild(ring);
+      const anim = ring.animate(
+        [
+          { transform: `scale(0.65)${rot}`, opacity: 0.85 },
+          { transform: `scale(${scale})${rot}`, opacity: 0 },
+        ],
+        { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      anim.onfinish = () => ring.remove();
+    };
+
+    const tick = (now) => {
+      const prevNow = lastTickRef.current || now;
+      lastTickRef.current = now;
+      const dtScale = Math.min(2.2, Math.max(0.4, (now - prevNow) / 16.667));
+      const followAlpha = 1 - Math.pow(0.7, dtScale);
+      const springAlpha = 1 - Math.pow(0.74, dtScale);
+
       const targetX = mousePosRef.current.x;
       const targetY = mousePosRef.current.y;
 
-      // Update inner dot position (instant)
-      innerPosRef.current = { x: targetX, y: targetY };
-
-      // Update outer trail position (lerp)
       let ox = outerPosRef.current.x;
       let oy = outerPosRef.current.y;
-      
       const dx = targetX - ox;
       const dy = targetY - oy;
-
-      // Physics interpolation step (0.26 factor for highly responsive snap trail)
-      ox += dx * 0.26;
-      oy += dy * 0.26;
-
+      ox += dx * followAlpha;
+      oy += dy * followAlpha;
+      if (Math.hypot(targetX - ox, targetY - oy) < 0.15) {
+        ox = targetX;
+        oy = targetY;
+      }
       outerPosRef.current = { x: ox, y: oy };
 
-      const targetRotate = isHoverStateRef.current ? 45 : 0;
-      let rot = diamondRotateRef.current;
-      rot += (targetRotate - rot) * 0.22;
-      if (Math.abs(targetRotate - rot) < 0.15) rot = targetRotate;
-      diamondRotateRef.current = rot;
-
-      // Ease click scale back to 1 (compositor-friendly; no width/height WAAPI)
-      clickScaleInnerRef.current += (1 - clickScaleInnerRef.current) * 0.28;
-      clickScaleOuterRef.current += (1 - clickScaleOuterRef.current) * 0.22;
+      clickScaleInnerRef.current += (1 - clickScaleInnerRef.current) * springAlpha;
+      clickScaleOuterRef.current += (1 - clickScaleOuterRef.current) * springAlpha;
       if (Math.abs(clickScaleInnerRef.current - 1) < 0.01) clickScaleInnerRef.current = 1;
       if (Math.abs(clickScaleOuterRef.current - 1) < 0.01) clickScaleOuterRef.current = 1;
-      const innerScale = clickScaleInnerRef.current;
-      const outerScale = clickScaleOuterRef.current;
 
-      // Direct DOM rendering (completely bypasses React render tree)
+      const isDiagonalHover =
+        cursorStateRef.current === "hover" || cursorStateRef.current === "image";
+      const targetRotate = isDiagonalHover ? 45 : 0;
+      rotateRef.current += (targetRotate - rotateRef.current) * springAlpha;
+      if (Math.abs(targetRotate - rotateRef.current) < 0.15) {
+        rotateRef.current = targetRotate;
+      }
+      const rotToken = rotateRef.current === 0 ? "0deg" : `${rotateRef.current.toFixed(2)}deg`;
+
       if (innerRef.current) {
-        innerRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%) rotate(${rot.toFixed(2)}deg) scale(${innerScale.toFixed(3)})`;
+        innerRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%) rotate(${rotToken}) scale(${clickScaleInnerRef.current.toFixed(3)})`;
       }
       if (outerRef.current) {
-        outerRef.current.style.transform = `translate3d(${ox}px, ${oy}px, 0) translate(-50%, -50%) rotate(${rot.toFixed(2)}deg) scale(${outerScale.toFixed(3)})`;
+        outerRef.current.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${rotToken}) scale(${clickScaleOuterRef.current.toFixed(3)})`;
+      }
+      if (badgeRef.current) {
+        const bx = Math.min(window.innerWidth - 110, targetX + 20);
+        const by = Math.min(window.innerHeight - 28, targetY + 18);
+        badgeRef.current.style.transform = `translate3d(${bx}px, ${by}px, 0)`;
       }
 
-      // Followers: each chases the leader before it.
-      let leadX = targetX;
-      let leadY = targetY;
-      let trailSettled = true;
-      trailPosRef.current.forEach((pos, i) => {
-        pos.x += (leadX - pos.x) * TRAIL_FACTORS[i];
-        pos.y += (leadY - pos.y) * TRAIL_FACTORS[i];
-        const remaining = Math.hypot(leadX - pos.x, leadY - pos.y);
-        if (remaining > 0.4) trailSettled = false;
-        const node = trailRefs.current[i];
-        if (node) {
-          const stretch = Math.min(1 + remaining / 90, 1.8);
-          const angle = Math.atan2(leadY - pos.y, leadX - pos.x) * (180 / Math.PI);
-          node.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translate(-50%, -50%) rotate(${(remaining > 1 ? angle : 0).toFixed(1)}deg) scale(${stretch.toFixed(3)}, ${(1 / Math.sqrt(stretch)).toFixed(3)})`;
-        }
-        leadX = pos.x;
-        leadY = pos.y;
-      });
-
-      // Keep animation loop ticking if position, diamond angle, or click scale are catching up
-      const dist = Math.hypot(dx, dy);
       if (
-        dist > 0.08
-        || !trailSettled
-        || Math.abs(targetRotate - rot) > 0.05
-        || innerScale !== 1
-        || outerScale !== 1
+        Math.hypot(dx, dy) > 0.15 ||
+        clickScaleInnerRef.current !== 1 ||
+        clickScaleOuterRef.current !== 1 ||
+        Math.abs(targetRotate - rotateRef.current) > 0.15
       ) {
         requestAnimationFrame(tick);
       } else {
         loopActiveRef.current = false;
+        lastTickRef.current = 0;
       }
     };
 
     const startLoop = () => {
       if (!loopActiveRef.current) {
         loopActiveRef.current = true;
+        lastTickRef.current = 0;
         requestAnimationFrame(tick);
       }
     };
@@ -227,6 +270,7 @@ const CustomCursor = memo(function CustomCursor() {
       if (frameHiddenRef.current) return;
       frameHiddenRef.current = true;
       visibleRef.current = false;
+      setVisitorPointer({ active: false });
       if (portalRef.current) portalRef.current.style.transition = "none";
       setIsVisible(false);
     };
@@ -235,8 +279,8 @@ const CustomCursor = memo(function CustomCursor() {
       if (!frameHiddenRef.current) return;
       frameHiddenRef.current = false;
       mousePosRef.current = { x, y };
-      innerPosRef.current = { x, y };
       outerPosRef.current = { x, y };
+      setVisitorPointer({ x, y, active: true });
       if (portalRef.current) portalRef.current.style.transition = "opacity 0.2s ease";
       visibleRef.current = true;
       setIsVisible(true);
@@ -251,14 +295,11 @@ const CustomCursor = memo(function CustomCursor() {
       if (frameHiddenRef.current) showAfterFrame(e.clientX, e.clientY);
 
       mousePosRef.current = { x: e.clientX, y: e.clientY };
+      setVisitorPointer({ x: e.clientX, y: e.clientY, active: true });
 
       if (!visibleRef.current) {
         visibleRef.current = true;
-        // Entering from offscreen: followers appear at the pointer, not at (-100, -100).
-        trailPosRef.current.forEach((pos) => {
-          pos.x = e.clientX;
-          pos.y = e.clientY;
-        });
+        outerPosRef.current = { x: e.clientX, y: e.clientY };
         setIsVisible(true);
       }
       startLoop();
@@ -272,6 +313,7 @@ const CustomCursor = memo(function CustomCursor() {
     };
 
     const onMouseLeave = () => {
+      setVisitorPointer({ active: false });
       if (visibleRef.current) {
         visibleRef.current = false;
         setIsVisible(false);
@@ -284,29 +326,40 @@ const CustomCursor = memo(function CustomCursor() {
         visibleRef.current = true;
         setIsVisible(true);
       }
-      // Reset position to entry point so it doesn't animate from previous offscreen coordinates
       const handleFirstMove = (e) => {
         mousePosRef.current = { x: e.clientX, y: e.clientY };
         outerPosRef.current = { x: e.clientX, y: e.clientY };
+        setVisitorPointer({ x: e.clientX, y: e.clientY, active: true });
         window.removeEventListener("mousemove", handleFirstMove);
       };
       window.addEventListener("mousemove", handleFirstMove);
     };
 
-    const applyCursorColors = (darkBg, state) => {
+    const applyCursorColors = (darkBg, state, badgeText) => {
       const { primary, inverted, isHover } = resolveColors(darkBg, state);
 
       if (innerRef.current) {
         innerRef.current.style.background = isHover ? inverted : primary;
         innerRef.current.style.borderColor = primary;
-        innerRef.current.style.width = state === "text" ? "4px" : "16px";
-        innerRef.current.style.height = state === "text" ? "22px" : "16px";
+        innerRef.current.style.width = state === "text" ? "3px" : "10px";
+        innerRef.current.style.height = state === "text" ? "20px" : "10px";
       }
       if (outerRef.current) {
-        outerRef.current.style.borderColor = primary;
-        outerRef.current.style.width = isHover ? "50px" : "36px";
-        outerRef.current.style.height = isHover ? "50px" : "36px";
+        outerRef.current.style.setProperty("--cursor-primary", primary);
+        outerRef.current.style.width = isHover ? "38px" : "26px";
+        outerRef.current.style.height = isHover ? "38px" : "26px";
         outerRef.current.style.opacity = state === "text" ? "0" : "1";
+      }
+      if (badgeRef.current) {
+        if (badgeText && state !== "text") {
+          badgeRef.current.textContent = badgeText;
+          badgeRef.current.style.background = primary;
+          badgeRef.current.style.color = inverted;
+          badgeRef.current.style.borderColor = primary;
+          badgeRef.current.style.opacity = "1";
+        } else {
+          badgeRef.current.style.opacity = "0";
+        }
       }
     };
 
@@ -354,7 +407,8 @@ const CustomCursor = memo(function CustomCursor() {
         setOnDarkBg(resolvedDark);
       }
 
-      applyCursorColors(resolvedDark, state);
+      const badgeText = resolveSemanticBadge(target);
+      applyCursorColors(resolvedDark, state, badgeText);
       startLoop();
     };
 
@@ -365,52 +419,39 @@ const CustomCursor = memo(function CustomCursor() {
       }
     };
 
+    const onPointerDown = (e) => {
+      if (e.button !== 0 || !innerRef.current) return;
+      mousePosRef.current = { x: e.clientX, y: e.clientY };
+      setVisitorPointer({ x: e.clientX, y: e.clientY, active: true });
+      clickScaleInnerRef.current = 0.65;
+      if (cursorStateRef.current !== "text") {
+        clickScaleOuterRef.current = 1.24;
+      }
+      triggerRipple(e.clientX, e.clientY, { dashed: false, scale: 2.2 });
+      startLoop();
+    };
+
+    const onCursorDispatch = (event) => {
+      const phase = event?.detail?.phase;
+      const { x, y, active } = mousePosRef.current.x > 0
+        ? { ...mousePosRef.current, active: visibleRef.current }
+        : { x: -1, y: -1, active: false };
+      if (!active) return;
+
+      clickScaleInnerRef.current = phase === "split" ? 0.55 : 1.18;
+      clickScaleOuterRef.current = phase === "split" ? 1.55 : 0.72;
+      triggerRipple(x, y, { dashed: true, scale: phase === "split" ? 3.2 : 2.1 });
+      startLoop();
+    };
+
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mouseout", onMouseOut, { passive: true });
     document.addEventListener("mouseleave", onMouseLeave);
     document.addEventListener("mouseenter", onMouseEnter);
     window.addEventListener("mouseover", handleHoverChange, { passive: true });
-
-    const onPointerDown = (e) => {
-      if (e.button !== 0) return;
-      if (!innerRef.current) return;
-      // Scale-only click feedback - no width/height WAAPI.
-      clickScaleInnerRef.current = 0.55;
-      if (cursorStateRef.current !== "text") {
-        clickScaleOuterRef.current = 1.12;
-      }
-      // Square burst: one ring leaves the pointer and fades.
-      const host = portalRef.current;
-      if (host && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const burst = document.createElement("div");
-        const { primary } = resolveColors(onDarkBgRef.current, cursorStateRef.current);
-        Object.assign(burst.style, {
-          position: "absolute",
-          left: `${e.clientX}px`,
-          top: `${e.clientY}px`,
-          width: "18px",
-          height: "18px",
-          marginLeft: "-9px",
-          marginTop: "-9px",
-          border: `2px solid ${primary}`,
-          pointerEvents: "none",
-        });
-        host.appendChild(burst);
-        const anim = burst.animate(
-          [
-            { transform: "rotate(0deg) scale(0.6)", opacity: 0.85 },
-            { transform: "rotate(45deg) scale(3.4)", opacity: 0 },
-          ],
-          { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-        );
-        anim.onfinish = () => burst.remove();
-      }
-      startLoop();
-    };
-
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener(CURSOR_DISPATCH_EVENT, onCursorDispatch);
 
-    // Initialize positions off-screen
     if (innerRef.current) {
       innerRef.current.style.transform = "translate3d(-100px, -100px, 0) translate(-50%, -50%)";
     }
@@ -425,17 +466,16 @@ const CustomCursor = memo(function CustomCursor() {
       document.removeEventListener("mouseenter", onMouseEnter);
       window.removeEventListener("mouseover", handleHoverChange);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener(CURSOR_DISPATCH_EVENT, onCursorDispatch);
       if (hoverRafRef.current) cancelAnimationFrame(hoverRafRef.current);
     };
-  }, [isDark, crtMode, nativeCursor, resolveColors]);
+  }, [isDark, crtMode, nativeCursor, reducedMotion, resolveColors]);
 
   if (nativeCursor) return null;
 
   const { primary: primaryColor, inverted: invertedColor, isHover: isHoverStateColors } =
     resolveColors(onDarkBg, cursorState);
   const innerBg = isHoverStateColors ? invertedColor : primaryColor;
-  const innerBorder = primaryColor;
-  const outerBorder = primaryColor;
 
   return createPortal(
     <div
@@ -453,66 +493,69 @@ const CustomCursor = memo(function CustomCursor() {
         transition: "opacity 0.2s ease",
       }}
     >
-      {/* Follower swarm */}
-      {TRAIL_FACTORS.map((_, i) => (
-        <div
-          key={i}
-          ref={(node) => {
-            trailRefs.current[i] = node;
-          }}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: `${9 - i * 2}px`,
-            height: `${9 - i * 2}px`,
-            background: primaryColor,
-            opacity: cursorState === "text" ? 0 : 0.6 - i * 0.16,
-            transformOrigin: "center",
-            transition: "opacity 0.2s ease, background 0.12s",
-            willChange: "transform",
-          }}
-        />
-      ))}
-
-      {/* Inner dot (no hardcoded transform in React style object) */}
+      {/* Calm Precision Core */}
       <div
         ref={innerRef}
         style={{
           position: "absolute",
           top: 0,
           left: 0,
-          width: cursorState === "text" ? "4px" : "16px",
-          height: cursorState === "text" ? "22px" : "16px",
+          width: cursorState === "text" ? "3px" : "10px",
+          height: cursorState === "text" ? "20px" : "10px",
           background: innerBg,
-          border: `2px solid ${innerBorder}`,
+          border: `2px solid ${primaryColor}`,
           borderRadius: "0",
           transformOrigin: "center",
-          transition: "width 0.15s, height 0.15s, background 0.12s, border-color 0.12s",
+          transition: "width 0.14s, height 0.14s, background 0.12s, border-color 0.12s",
           willChange: "transform",
         }}
       />
 
-      {/* Outer ring (no transform transition to prevent trailing delay, no hardcoded transform in React style) */}
+      {/* Orthogonal Caliper Brackets (zero idle rotation) */}
       <div
         ref={outerRef}
+        style={{
+          "--cursor-primary": primaryColor,
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: isHoverState ? "38px" : "26px",
+          height: isHoverState ? "38px" : "26px",
+          transformOrigin: "center",
+          transition: "width 0.16s, height 0.16s, opacity 0.16s",
+          willChange: "transform",
+          opacity: cursorState === "text" ? 0 : 1,
+        }}
+      >
+        <span style={{ position: "absolute", top: 0, left: 0, width: "7px", height: "7px", borderTop: "2px solid var(--cursor-primary)", borderLeft: "2px solid var(--cursor-primary)" }} />
+        <span style={{ position: "absolute", top: 0, right: 0, width: "7px", height: "7px", borderTop: "2px solid var(--cursor-primary)", borderRight: "2px solid var(--cursor-primary)" }} />
+        <span style={{ position: "absolute", bottom: 0, left: 0, width: "7px", height: "7px", borderBottom: "2px solid var(--cursor-primary)", borderLeft: "2px solid var(--cursor-primary)" }} />
+        <span style={{ position: "absolute", bottom: 0, right: 0, width: "7px", height: "7px", borderBottom: "2px solid var(--cursor-primary)", borderRight: "2px solid var(--cursor-primary)" }} />
+      </div>
+
+      {/* Semantic Target Context Pill */}
+      <div
+        ref={badgeRef}
         style={{
           position: "absolute",
           top: 0,
           left: 0,
-          width: isHoverState ? "50px" : "36px",
-          height: isHoverState ? "50px" : "36px",
-          border: `2px solid ${outerBorder}`,
-          background: "transparent",
-          borderRadius: "0",
-          transformOrigin: "center",
-          transition: "width 0.18s, height 0.18s, border-color 0.12s",
-          willChange: "transform",
-          opacity: cursorState === "text" ? 0 : 1,
+          padding: "2px 6px",
+          fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+          fontSize: "9px",
+          fontWeight: 700,
+          letterSpacing: "0.14em",
+          textTransform: "uppercase",
+          border: `2px solid ${primaryColor}`,
+          boxShadow: "2px 2px 0 rgba(0, 0, 0, 0.3)",
+          opacity: 0,
+          transition: "opacity 0.12s ease",
+          whiteSpace: "nowrap",
+          willChange: "transform, opacity",
         }}
       />
     </div>,
-    document.body
+    document.body,
   );
 });
 

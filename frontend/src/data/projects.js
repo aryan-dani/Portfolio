@@ -75,6 +75,46 @@ const projectEntries = [
     },
   },
   {
+    id: 21,
+    title: "CSI MIT-WPU Website",
+    category: "web-dev",
+    year: "2026",
+    description: `Official chapter platform for the Computer Society of India (CSI) at MIT World Peace University, Pune, co-developed with Tanish Bhavsar and Darshan Nayak. Built with React 19, Vite, TypeScript, Tailwind CSS v4, Motion, and Lenis. Ships a cursor-built multiplayer swarm hero, R&I Wing portal (Supabase + Postgres + serverless API), Technovision Debate Hub, command palette, SEO prerendering, llms.txt, and Agentic Resource Discovery (ard.json).`,
+    image: "/Images/Projects/CSI_Website.png",
+    imageAlt:
+      "CSI MIT-WPU official website screenshot showing the Pixel by Pixel hero and multiplayer cursor designed by Aryan Dani, Tanish Bhavsar, and Darshan Nayak",
+    tags: ["React", "TypeScript", "Vite", "Tailwind CSS", "Supabase", "Motion"],
+    skillIds: [
+      "react",
+      "typescript",
+      "vite",
+      "tailwind",
+      "motion",
+      "supabase",
+      "postgresql",
+      "nodejs",
+      "javascript",
+      "html5",
+      "css3",
+      "rest-api",
+      "seo",
+      "git",
+      "vercel",
+    ],
+    problem:
+      "The student chapter needed a flagship home that feels authentically engineered rather than a generic club template, while also powering live member operations for research teams and Technovision debates.",
+    solution:
+      "Co-built with Tanish Bhavsar and Darshan Nayak around a tactile Swiss-grid system, featuring our live multiplayer cursor swarm, interactive glyph/sticker trails, full R&I Wing workspace, and real-time debate tournament hub.",
+    architecture:
+      "React 19 + Vite SPA paired with TypeScript modules, Tailwind CSS v4, Motion + Lenis scroll physics, Supabase Auth and PostgreSQL for R&I workflows via a Vercel serverless API (/api/rni), plus static SEO prerendering, sitemap, and ard.json.",
+    results:
+      "Live at https://csimitwpu.com/ serving 129+ members and 20+ events with full R&I mentorship portals, Technovision Debate Hub, and crawler-ready prerendered routes.",
+    links: {
+      preview: "https://csimitwpu.com/",
+    },
+    liveAnchor: "CSI MIT-WPU (csimitwpu.com)",
+  },
+  {
     id: 20,
     title: "Siya's Portfolio",
     category: "web-dev",

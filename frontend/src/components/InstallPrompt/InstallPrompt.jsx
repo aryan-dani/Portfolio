@@ -9,6 +9,13 @@ const InstallPrompt = memo(function InstallPrompt() {
     () => readStorage("portfolio_pwa_dismissed") === "true",
   );
 
+  const [readyToPrompt, setReadyToPrompt] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReadyToPrompt(true), 16000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     const onBeforeInstall = (e) => {
       if (dismissed) return;
@@ -21,7 +28,7 @@ const InstallPrompt = memo(function InstallPrompt() {
     return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
   }, [dismissed]);
 
-  if (!deferred || dismissed || hideChrome) return null;
+  if (!deferred || !readyToPrompt || dismissed || hideChrome) return null;
 
   return (
     <div className="fixed bottom-28 left-4 z-[70] max-w-xs border-4 border-outline bg-surface p-4 shadow-[8px_8px_0_var(--shadow-color)] hidden md:block">

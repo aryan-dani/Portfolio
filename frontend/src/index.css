@@ -275,6 +275,30 @@ html.theme-transitioning body {
 }
 
 /* Catalog cards: pen-led construction - nothing appears until the cursor draws it */
+/* Catalog cards: streamlined dashed architectural frame + subtle blueprint shading */
+[data-build-card] {
+  position: relative;
+}
+
+[data-build-card]:not([data-build-phase])::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed color-mix(in srgb, var(--color-outline) 26%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+[data-build-card]:not([data-build-phase]):not([data-hatch="off"]) {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 10px,
+    color-mix(in srgb, var(--color-outline) 4.5%, transparent) 10px,
+    color-mix(in srgb, var(--color-outline) 4.5%, transparent) 11px
+  );
+}
+
 [data-build-card][data-build-phase] {
   --draw-top: 0%;
   --draw-right: 0%;
@@ -285,8 +309,10 @@ html.theme-transitioning body {
 [data-build-card][data-build-phase="blueprint"],
 [data-build-card][data-build-phase="frame"] {
   border-color: transparent !important;
+  background-origin: border-box;
   box-shadow: none !important;
   background-color: var(--color-surface);
+  background-origin: border-box;
   background-image:
     repeating-linear-gradient(
       -45deg,
@@ -326,6 +352,7 @@ html.theme-transitioning body {
 [data-build-card][data-build-phase="type"],
 [data-build-card][data-build-phase="meta"] {
   border-color: transparent !important;
+  background-origin: border-box;
   background-image:
     linear-gradient(to right, var(--color-outline), var(--color-outline)),
     linear-gradient(to bottom, var(--color-outline), var(--color-outline)),
@@ -411,8 +438,10 @@ html.theme-transitioning body {
 /* Chaos mode: concurrent pens - reveal by attrs, never hide finished work */
 [data-build-card][data-build-phase="chaos"]:not([data-framed]) {
   border-color: transparent !important;
+  background-origin: border-box;
   box-shadow: none !important;
   background-color: var(--color-surface);
+  background-origin: border-box;
   background-image:
     repeating-linear-gradient(
       -45deg,
@@ -442,6 +471,7 @@ html.theme-transitioning body {
 
 [data-build-card][data-build-phase="chaos"][data-framed] {
   border-color: transparent !important;
+  background-origin: border-box;
   background-image:
     linear-gradient(to right, var(--color-outline), var(--color-outline)),
     linear-gradient(to bottom, var(--color-outline), var(--color-outline)),
@@ -1888,4 +1918,97 @@ html.dev-xray * {
   .font-label-bold {
     font-weight: 700;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SWARM CREW MULTIPLAYER CURSORS & FIGMA CHAT PILLS
+   ═══════════════════════════════════════════════════════════════ */
+.swarm-agent-pill {
+  position: absolute;
+  left: 15px;
+  top: 16px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: max-content;
+  max-width: var(--pill-max-w, 256px);
+  padding: 3px 7px;
+  background: var(--swarm-accent, #1d4ed8);
+  color: var(--swarm-pill-ink, #ffffff);
+  border: 2px solid var(--swarm-pill-ink, #f8f7f4);
+  box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.42);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transition: padding 160ms var(--ease-spring), border-radius 160ms ease;
+}
+
+.swarm-agent-pill[data-flip-x="left"] {
+  left: auto;
+  right: 6px;
+  align-items: flex-end;
+  transform-origin: 100% 0;
+}
+
+.swarm-agent-pill[data-flip-y="up"] {
+  top: auto;
+  bottom: 8px;
+}
+
+.swarm-agent-pill__name {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.swarm-agent-pill__chat {
+  display: none;
+  width: max-content;
+  max-width: calc(var(--pill-max-w, 256px) - 20px);
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.28;
+  opacity: 0.96;
+}
+
+@media (max-width: 640px) {
+  .swarm-agent-pill {
+    left: 11px;
+    top: 12px;
+    max-width: var(--pill-max-w, 184px);
+    padding: 2px 5px;
+  }
+  .swarm-agent-pill__name {
+    font-size: 9px;
+  }
+  .swarm-agent-pill__chat {
+    max-width: calc(var(--pill-max-w, 184px) - 16px);
+    font-size: 10px;
+  }
+}
+
+.swarm-agent-pill[data-chatting="true"] {
+  white-space: normal;
+  padding: 5px 9px 6px;
+  border-radius: 0 10px 10px 10px;
+}
+
+.swarm-agent-pill[data-chatting="true"][data-flip-x="left"] {
+  border-radius: 10px 0 10px 10px;
+}
+
+.swarm-agent-pill[data-chatting="true"] .swarm-agent-pill__name {
+  font-size: 9px;
+  opacity: 0.82;
+}
+
+.swarm-agent-pill[data-chatting="true"] .swarm-agent-pill__chat {
+  display: block;
 }

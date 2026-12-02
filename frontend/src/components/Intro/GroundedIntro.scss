@@ -231,34 +231,37 @@ $mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   background: var(--color-outline);
 }
 
-// Same look as the build-swarm agents on the Projects page.
-.gi__agent-dot {
+// Signature crew cursors matching CardBuildSwarm.
+.gi__agent-pointer {
   position: absolute;
-  left: -7px;
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  background: #131316;
-  border: 2px solid #f4f3ef;
-  box-shadow: 2px 2px 0 0 rgba(0, 0, 0, 0.35);
+  left: -3px;
+  top: -3px;
+  display: block;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.35));
 }
 
 .gi__agent-label {
   position: absolute;
-  left: 9px;
-  top: 9px;
-  padding: 2px 6px;
-  background: #f4f3ef;
-  color: #131316;
-  border: 2px solid #131316;
-  box-shadow: 2px 2px 0 0 rgba(0, 0, 0, 0.35);
+  left: 14px;
+  top: -15px;
+  padding: 1.5px 6px;
+  background: var(--agent-accent, #1d4ed8);
+  color: #ffffff;
+  border: 2px solid #f8f7f4;
+  box-shadow: 2px 2px 0 0 rgba(0, 0, 0, 0.45);
   font-family: $mono;
   font-size: 10px;
   line-height: 1.2;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+html.dark .gi__agent-label,
+html.crt-mode .gi__agent-label {
+  color: #0b0b0e;
+  border-color: #0b0b0e;
 }
 
 // ── Hero handoff ─────────────────────────────────────────────────────────

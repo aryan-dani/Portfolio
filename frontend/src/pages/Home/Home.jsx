@@ -18,6 +18,7 @@ import StatCard from "../../components/StatCard/StatCard";
 import TypeWriter from "../../components/TypeWriter/TypeWriter";
 import BriefBuilder from "../../components/BriefBuilder/BriefBuilder";
 import TechGlobeFallback from "../../components/TechGlobe/TechGlobeFallback";
+import { TOGGLE_CREW_SWARM_EVENT, CREW_SWARM_STATE_EVENT } from "../../data/swarmCrew";
 import { usePageSEO } from "../../utils/seo";
 import { containerVariants, itemVariants } from "../../utils/motionVariants";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -142,6 +143,13 @@ const Home = memo(function Home() {
   const preferLite = useMediaQuery(MOBILE_LITE_QUERY);
   const showCommandHint = useMediaQuery(FINE_POINTER_QUERY);
   const [mountGlobe, setMountGlobe] = useState(false);
+  const [crewActive, setCrewActive] = useState(false);
+
+  useEffect(() => {
+    const sync = (event) => setCrewActive(Boolean(event?.detail?.active));
+    window.addEventListener(CREW_SWARM_STATE_EVENT, sync);
+    return () => window.removeEventListener(CREW_SWARM_STATE_EVENT, sync);
+  }, []);
   // While the intro plays, the finished page already sits underneath it so the
   // intro can measure where the name lands. Returning visitors get the stagger.
   const [settled] = useState(
@@ -187,8 +195,8 @@ const Home = memo(function Home() {
       animate="visible"
     >
       {/* Hero */}
-      <div className="flex flex-col lg:flex-row gap-8 xl:gap-12 items-center justify-between relative z-10">
-        <div className="flex-1 flex flex-col gap-3.5 lg:gap-4 max-w-2xl w-full z-10">
+      <div className="flex flex-col lg:flex-row gap-6 xl:gap-12 items-center justify-between relative z-10">
+        <div className="flex-1 flex flex-col gap-2.5 lg:gap-3.5 max-w-2xl w-full z-10">
           <motion.div variants={itemVariants}>
             <motion.h1
               data-intro-name-target
@@ -207,21 +215,21 @@ const Home = memo(function Home() {
           </motion.div>
 
           <motion.p
-            className="font-headline-md text-base md:text-xl text-on-surface bg-surface border-4 border-outline px-4 py-2 w-fit shadow-[4px_4px_0px_0px_var(--shadow-color)] "
+            className="font-headline-md text-base md:text-xl text-on-surface bg-surface border-4 border-outline px-4 py-1.5 md:py-2 w-fit shadow-[4px_4px_0px_0px_var(--shadow-color)] "
             variants={itemVariants}
           >
             Freelance AI Engineer &amp; Full-Stack Developer
           </motion.p>
 
           <motion.h2
-            className="font-headline-md text-lg md:text-2xl text-on-primary-container bg-primary-container border-4 border-outline p-2 px-4 w-fit shadow-[4px_4px_0px_0px_var(--shadow-color)] "
+            className="font-headline-md text-lg md:text-2xl text-on-primary-container bg-primary-container border-4 border-outline py-1.5 px-4 w-fit min-w-[19ch] shadow-[4px_4px_0px_0px_var(--shadow-color)] "
             variants={itemVariants}
           >
             <TypeWriter texts={ROLES} speed={120} deleteSpeed={60} pauseTime={3200} />
           </motion.h2>
 
           <motion.p
-            className="font-body-lg text-base md:text-lg text-on-surface bg-surface border-4 border-outline p-3.5 md:p-4 shadow-[4px_4px_0px_0px_var(--shadow-color)] max-w-xl leading-snug"
+            className="font-body-lg text-base md:text-lg text-on-surface bg-surface border-4 border-outline p-3 md:p-4 shadow-[4px_4px_0px_0px_var(--shadow-color)] max-w-xl leading-snug"
             variants={itemVariants}
           >
             I build websites, web apps, and grounded AI tools for startups, product teams, and local
@@ -229,30 +237,49 @@ const Home = memo(function Home() {
             a fixed quote.
           </motion.p>
 
-          <motion.div className="flex flex-wrap items-center gap-3 mt-1" variants={itemVariants}>
+          <motion.div className="flex flex-wrap items-center gap-2.5 lg:gap-3 mt-0.5" variants={itemVariants}>
             <MagneticLink
               to={PRIMARY_CTA.to}
               trackLabel={PRIMARY_CTA.label}
-              className="btn-sheen relative isolate overflow-hidden bg-primary-container text-on-primary-container border-4 border-outline px-6 md:px-8 py-3 md:py-4 font-label-bold text-sm md:text-label-bold  shadow-[8px_8px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-[4px_4px_0px_0px_var(--shadow-color)] active:translate-x-2 active:translate-y-2 active:shadow-none transition-[transform,box-shadow] duration-200 ease-[var(--ease-spring)] inline-block animate-pulse-glow"
+              className="btn-sheen relative isolate overflow-hidden bg-primary-container text-on-primary-container border-4 border-outline px-5 md:px-7 py-2.5 md:py-3.5 font-label-bold text-sm md:text-label-bold  shadow-[8px_8px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-[4px_4px_0px_0px_var(--shadow-color)] active:translate-x-2 active:translate-y-2 active:shadow-none transition-[transform,box-shadow] duration-200 ease-[var(--ease-spring)] inline-block animate-pulse-glow"
             >
               {PRIMARY_CTA.label}
             </MagneticLink>
             <MagneticLink
               to={SECONDARY_CTA.to}
-              className="btn-sheen relative isolate overflow-hidden bg-surface text-on-surface border-4 border-outline px-6 md:px-8 py-3 md:py-4 font-label-bold text-sm md:text-label-bold  shadow-[8px_8px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-[4px_4px_0px_0px_var(--shadow-color)] active:translate-x-2 active:translate-y-2 active:shadow-none transition-[transform,box-shadow] duration-200 ease-[var(--ease-spring)] inline-block"
+              className="btn-sheen relative isolate overflow-hidden bg-surface text-on-surface border-4 border-outline px-5 md:px-7 py-2.5 md:py-3.5 font-label-bold text-sm md:text-label-bold  shadow-[8px_8px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-[4px_4px_0px_0px_var(--shadow-color)] active:translate-x-2 active:translate-y-2 active:shadow-none transition-[transform,box-shadow] duration-200 ease-[var(--ease-spring)] inline-block"
             >
               {SECONDARY_CTA.label}
             </MagneticLink>
-            <span
-              data-availability-chip
-              className="inline-flex items-center border-2 border-outline bg-surface px-2.5 py-2 font-label-bold text-[11px]  tracking-[0.14em] text-on-surface whitespace-nowrap"
-            >
-              <span className="mr-2 inline-block h-2 w-2 bg-on-surface animate-pulse" aria-hidden="true" />
-              {AVAILABILITY.chip}
-            </span>
-            <span className="hidden sm:inline font-label-bold text-xs  tracking-[0.18em] text-text-muted">
-              {showCommandHint ? "or press Ctrl/Alt+K" : "or open the menu"}
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5 lg:w-full xl:w-auto">
+              <span
+                data-availability-chip
+                className="inline-flex items-center border-2 border-outline bg-surface px-2.5 py-1.5 font-label-bold text-[11px]  tracking-[0.14em] text-on-surface whitespace-nowrap"
+              >
+                <span className="mr-2 inline-block h-2 w-2 bg-on-surface animate-pulse" aria-hidden="true" />
+                {AVAILABILITY.chip}
+              </span>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent(TOGGLE_CREW_SWARM_EVENT))}
+                className={`hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex items-center gap-1.5 border-2 border-outline px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] transition-all cursor-none ${
+                  crewActive
+                    ? "bg-primary-container text-on-primary-container shadow-[2px_2px_0_0_var(--shadow-color)]"
+                    : "bg-surface text-on-surface shadow-[3px_3px_0_0_var(--shadow-color)] hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_0_var(--shadow-color)]"
+                }`}
+                aria-pressed={crewActive}
+                title="Summon the 4-cursor multiplayer crew (Ctrl+Alt+S)"
+              >
+                <span
+                  className={`inline-block h-1.5 w-1.5 ${crewActive ? "bg-green-400 animate-pulse" : "bg-current"}`}
+                  aria-hidden="true"
+                />
+                <span>{crewActive ? "Dock crew" : "Crew swarm"}</span>
+              </button>
+              <span className="hidden sm:inline font-label-bold text-xs  tracking-[0.18em] text-text-muted">
+                {showCommandHint ? "or press Ctrl/Alt+K" : "or open the menu"}
+              </span>
+            </div>
           </motion.div>
         </div>
 

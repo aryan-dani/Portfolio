@@ -20,6 +20,7 @@
 - [Utility Case Study | Aryan Dani](https://www.aryandani.com/work/utility): A live academic OS with document intelligence, RAG, Firebase sign-in, Google Drive storage, and study tools.
 - [The Shadow Instructor Case Study | Aryan Dani](https://www.aryandani.com/work/shadow-instructor): A dual-agent mock interview platform where one agent speaks and a second agent only reviews.
 - [The Fourth Clover Case Study | Aryan Dani](https://www.aryandani.com/work/fourth-clover): A blogging platform and CSI MIT-WPU's editorial publication with drafts, comments, auth, and image upload.
+- [CSI MIT-WPU Website Case Study | Aryan Dani](https://www.aryandani.com/work/csi-mitwpu): Official web platform, R&I Wing portal, and Technovision Debate Hub for CSI MIT-WPU, co-built with Tanish Bhavsar and Darshan Nayak.
 - [Siya's Portfolio Case Study | Aryan Dani](https://www.aryandani.com/work/siya-portfolio): Portfolio and brand collaboration hub for Pune-based UGC creator Siya Pawar, featuring D2C campaigns for Mokobara, PharmEasy, and California Burrito.
 - [Arbiter: RIFT 2026 Case Study | Aryan Dani](https://www.aryandani.com/work/arbiter): An autonomous CI/CD healing agent built for RIFT 2026 with a multi-agent Gemini pipeline.
 - [DebateBot Case Study | Aryan Dani](https://www.aryandani.com/work/debatebot): A debating platform with dual-AI stages, live arena challenges, and scored feedback on argument quality.
