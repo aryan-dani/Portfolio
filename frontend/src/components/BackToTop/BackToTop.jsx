@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { FaArrowUp } from "react-icons/fa";
 import { getPortfolioScrollY, smoothScrollToTop, subscribePortfolioScroll } from "../../utils/smoothScroll";
 import { snappySpring } from "../../utils/motionVariants";
@@ -51,14 +51,14 @@ const BackToTop = memo(function BackToTop() {
   return (
     <AnimatePresence>
       {showButton && (
-        <motion.div
+        <m.div
           className="fixed bottom-24 right-4 md:bottom-8 md:right-8 z-[999]"
           initial={{ opacity: 0, scale: 0.6, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.6, y: 20 }}
           transition={snappySpring}
         >
-          <motion.button
+          <m.button
             className="back-to-top"
             onClick={scrollToTop}
             aria-label="Back to top"
@@ -67,11 +67,11 @@ const BackToTop = memo(function BackToTop() {
             whileHover={isScrolling ? undefined : { scale: 1.06 }}
             whileTap={isScrolling ? undefined : { scale: 0.94 }}
           >
-            <motion.div animate={{ y: 0 }} transition={{ duration: 0.2 }}>
+            <m.div animate={{ y: 0 }} transition={{ duration: 0.2 }}>
               <FaArrowUp />
-            </motion.div>
-          </motion.button>
-        </motion.div>
+            </m.div>
+          </m.button>
+        </m.div>
       )}
     </AnimatePresence>
   );

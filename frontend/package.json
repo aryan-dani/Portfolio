@@ -6,15 +6,14 @@
   "scripts": {
     "start": "vite preview",
     "dev": "vite",
-    "prebuild": "node scripts/generate-sitemap.mjs",
     "build": "node scripts/generate-seo-assets.mjs && vite build && node scripts/prerender-seo.mjs",
-    "postbuild": "node scripts/ping-indexnow.mjs",
     "generate:sitemap": "node scripts/generate-sitemap.mjs",
     "generate:seo": "node scripts/generate-seo-assets.mjs",
     "indexnow": "node scripts/ping-indexnow.mjs",
     "preview": "vite preview",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "check:kuro": "node scripts/check-kuro.mjs",
+    "check:services": "node scripts/check-services.mjs",
     "audit": "node scripts/audit/run.mjs",
     "audit:trace": "node scripts/audit/headed-trace.mjs"
   },

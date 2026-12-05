@@ -36,9 +36,15 @@ export function AchievementProvider({ children }) {
   const { play } = useSound();
   const location = useLocation();
   const [unlocked, setUnlocked] = useState(() => loadState().unlocked);
-  const statsRef = useRef(loadState().stats);
+  const statsRef = useRef(null);
+  if (statsRef.current === null) {
+    statsRef.current = loadState().stats;
+  }
+  const secretTimerRef = useRef(0);
   const unlockedRef = useRef(unlocked);
   unlockedRef.current = unlocked;
+
+  useEffect(() => () => clearTimeout(secretTimerRef.current), []);
 
   const unlock = useCallback(
     (id, { silent = false } = {}) => {
@@ -59,10 +65,14 @@ export function AchievementProvider({ children }) {
         play("success");
       }
 
-      const secrets = ACHIEVEMENTS.filter((a) => a.secret);
-      const unlockedSecrets = next.filter((uid) => secrets.some((s) => s.id === uid));
-      if (unlockedSecrets.length >= secrets.length && !next.includes("secret_agent")) {
-        setTimeout(() => unlock("secret_agent"), 1800);
+      const otherSecrets = ACHIEVEMENTS.filter((a) => a.secret && a.id !== "secret_agent");
+      if (
+        !next.includes("secret_agent") &&
+        otherSecrets.length > 0 &&
+        otherSecrets.every((s) => next.includes(s.id))
+      ) {
+        clearTimeout(secretTimerRef.current);
+        secretTimerRef.current = window.setTimeout(() => unlock("secret_agent"), 1800);
       }
 
       return true;
@@ -144,6 +154,7 @@ export function AchievementProvider({ children }) {
   useEffect(() => {
     let lastY = getPortfolioScrollY();
     let throttled = false;
+    let throttleTimer = 0;
     const onScroll = () => {
       if (throttled) return;
       const y = getPortfolioScrollY();
@@ -151,11 +162,15 @@ export function AchievementProvider({ children }) {
       if (y > lastY && y - lastY >= 200) {
         throttled = true;
         track("scroll", { y });
-        setTimeout(() => { throttled = false; }, 500);
+        throttleTimer = window.setTimeout(() => { throttled = false; }, 500);
       }
       lastY = y;
     };
-    return subscribePortfolioScroll(onScroll);
+    const unsubscribe = subscribePortfolioScroll(onScroll);
+    return () => {
+      unsubscribe();
+      clearTimeout(throttleTimer);
+    };
   }, [track]);
 
   const value = useMemo(

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { FaTimes, FaEye, FaGithub, FaArrowRight } from "react-icons/fa";
 import { getCaseStudyByProjectId } from "../../data/caseStudies";
 import { getSkillsForProject } from "../../data/skills";
@@ -19,7 +19,7 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
 
   return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 md:p-8 gpu-layer">
-      <motion.div
+      <m.div
         className="absolute inset-0 backdrop-blur-md"
         style={{ background: "color-mix(in srgb, var(--color-background) 85%, transparent)" }}
         variants={modalBackdropVariants}
@@ -28,7 +28,7 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
         exit="exit"
         onClick={onClose}
       />
-      <motion.div
+      <m.div
         className="bg-surface border-8 border-outline shadow-[24px_24px_0px_0px_var(--shadow-color)] w-full max-w-5xl max-h-[90vh] overflow-y-auto overscroll-contain relative z-10 flex flex-col no-scrollbar paint-isolate"
         data-lenis-prevent
         role="dialog"
@@ -190,7 +190,7 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
                   </div>
                   <div className="flex flex-col gap-3">
                     {projectSkills.map((skill) => (
-                      <motion.button
+                      <m.button
                         key={skill.id}
                         onClick={() => onSkillClick(skill.id)}
                         className="bg-surface-variant border-2 border-outline px-4 py-2 font-label-bold text-sm  flex items-center justify-between hover:bg-on-background hover:text-background transition-colors shadow-[3px_3px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none group cursor-none w-full"
@@ -204,7 +204,7 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
                           <span>{skill.name}</span>
                         </div>
                         <FaArrowRight className="text-[12px] opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-                      </motion.button>
+                      </m.button>
                     ))}
                   </div>
                 </div>
@@ -231,7 +231,7 @@ const ProjectModal = memo(function ProjectModal({ project, onClose, onSkillClick
             </aside>
           </div>
         </div>
-      </motion.div>
+      </m.div>
     </div>,
     document.body,
   );

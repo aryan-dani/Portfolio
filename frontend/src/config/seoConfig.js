@@ -94,7 +94,7 @@ function buildBreadcrumbs(pageName, pagePath) {
       "@type": "ListItem",
       position: 1,
       name: "Home",
-      item: SITE_URL,
+      item: `${SITE_URL}/`,
     },
   ];
 
@@ -123,7 +123,7 @@ function buildThreeLevelBreadcrumbs(middleName, middlePath, currentName, current
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: SITE_URL,
+        item: `${SITE_URL}/`,
       },
       {
         "@type": "ListItem",
@@ -141,12 +141,54 @@ function buildThreeLevelBreadcrumbs(middleName, middlePath, currentName, current
   };
 }
 
-function caseStudyBreadcrumbParent(study) {
-  const project = study.projectId ? getProjectById(study.projectId) : null;
-  if (project?.category === "web-dev") {
-    return { name: "Projects", path: "/projects" };
-  }
-  return { name: "Services", path: "/services" };
+function caseStudyBreadcrumbParent() {
+  return { name: "Projects", path: "/projects" };
+}
+
+function truncateWords(text, max) {
+  const clean = String(text || "").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const idx = cut.lastIndexOf(" ");
+  return `${(idx > Math.floor(max * 0.5) ? cut.slice(0, idx) : cut).trimEnd()}…`;
+}
+
+const MONTH_MAP = {
+  jan: "01",
+  feb: "02",
+  mar: "03",
+  apr: "04",
+  may: "05",
+  jun: "06",
+  june: "06",
+  jul: "07",
+  july: "07",
+  aug: "08",
+  sep: "09",
+  sept: "09",
+  oct: "10",
+  nov: "11",
+  dec: "12",
+};
+
+function toIsoMonth(token, fallbackYear = "") {
+  const cleaned = String(token || "").trim();
+  if (!cleaned || /^present$/i.test(cleaned)) return undefined;
+  const year = cleaned.match(/\d{4}/)?.[0] || fallbackYear;
+  const monthKey = cleaned.replace(/[^a-z]/gi, "").toLowerCase();
+  const month = MONTH_MAP[monthKey];
+  if (year && month) return `${year}-${month}`;
+  if (year) return year;
+  return undefined;
+}
+
+function parsePeriodDates(period) {
+  const [rawStart = "", rawEnd = ""] = String(period || "").split(/\s*-\s*/);
+  const fallbackYear = rawEnd.match(/\d{4}/)?.[0] || rawStart.match(/\d{4}/)?.[0] || "";
+  return {
+    startDate: toIsoMonth(rawStart, fallbackYear),
+    endDate: toIsoMonth(rawEnd),
+  };
 }
 
 function caseStudyOgImage(study) {
@@ -185,7 +227,7 @@ function softwareApplicationFromProject(project) {
     codeRepository: project.links?.github,
     creator: PERSON_REF,
     author: PERSON_REF,
-    dateCreated: project.year,
+    dateCreated: String(project.year || "").match(/\d{4}/)?.[0] || String(project.year || ""),
     keywords: project.tags?.join(", "),
     image: project.image ? `${SITE_URL}${project.image}` : DEFAULT_IMAGE,
   };
@@ -198,6 +240,8 @@ function buildProfilePageSchema() {
     "@id": `${SITE_URL}/about#profilepage`,
     url: `${SITE_URL}/about`,
     name: "About Aryan Dani - AI Engineer, Full Stack Developer, Pune",
+    description:
+      "About Aryan Dani - AI engineer and full-stack developer in Pune. MIT-WPU student focused on ML, computer vision, generative AI, and the web.",
     isPartOf: WEBSITE_REF,
     about: PERSON_REF,
     mainEntity: PERSON_REF,
@@ -434,15 +478,15 @@ export const SEO_CONFIG = {
           description: "Timeline of professional roles and achievements",
           numberOfItems: extraData.experiences.length,
           itemListElement: extraData.experiences.map((exp, i) => {
-            const periodParts = exp.period.split(" - ");
+            const { startDate, endDate } = parsePeriodDates(exp.period);
             return {
               "@type": "ListItem",
               position: i + 1,
               item: {
                 "@type": "OrganizationRole",
                 roleName: exp.position,
-                startDate: periodParts[0] || "",
-                endDate: periodParts[1] || "",
+                ...(startDate ? { startDate } : {}),
+                ...(endDate ? { endDate } : {}),
                 worksFor: {
                   "@type": "Organization",
                   name: exp.company,
@@ -566,7 +610,9 @@ export const SEO_CONFIG = {
               recognizedBy: {
                 "@type": "Organization",
                 name: cert.issuer,
-                logo: cert.issuerLogo
+                logo: cert.issuerLogo?.startsWith("/")
+                  ? `${SITE_URL}${cert.issuerLogo}`
+                  : cert.issuerLogo,
               },
               url: cert.link !== "#" ? cert.link : `${SITE_URL}/certifications`
             }
@@ -614,11 +660,6 @@ export const SEO_CONFIG = {
     ogType: "profile",
     schemas: () => [
       buildBreadcrumbs("About", "/about"),
-      buildWebPage(
-        "About Aryan Dani - AI Engineer, Full Stack Developer, Pune",
-        "Learn about Aryan Dani - an AI Engineer and Full Stack Developer from Pune, India.",
-        "/about"
-      ),
       buildProfilePageSchema(),
     ],
   },
@@ -679,14 +720,29 @@ export const SEO_CONFIG = {
               { "@type": "Country", name: "India" },
               { "@type": "Place", name: "Worldwide" },
             ],
-            offers: {
-              "@type": "Offer",
-              ...(price ? { price } : {}),
-              priceCurrency: "USD",
-              description: pack.priceLabel,
-              availability: "https://schema.org/InStock",
-              url: `${SITE_URL}/services#packages-heading`,
-            },
+            offers:
+              pack.id === "retainer" && price
+                ? {
+                    "@type": "Offer",
+                    priceSpecification: {
+                      "@type": "UnitPriceSpecification",
+                      price,
+                      priceCurrency: "USD",
+                      unitCode: "HUR",
+                      unitText: "hour",
+                    },
+                    description: pack.priceLabel,
+                    availability: "https://schema.org/InStock",
+                    url: `${SITE_URL}/services#packages-heading`,
+                  }
+                : {
+                    "@type": "Offer",
+                    ...(price ? { price } : {}),
+                    priceCurrency: "USD",
+                    description: pack.priceLabel,
+                    availability: "https://schema.org/InStock",
+                    url: `${SITE_URL}/services#packages-heading`,
+                  },
           };
         }),
         ...WEB_PACKAGES.map((pack) => ({
@@ -727,8 +783,8 @@ export const SEO_CONFIG = {
   ...Object.fromEntries(
     SERVICES_GUIDES.map((guide) => {
       const path = `/guides/${guide.slug}`;
-      const title = `${guide.title} | Aryan Dani`.slice(0, 60);
-      const description = guide.description.slice(0, 155);
+      const title = truncateWords(`${guide.title} | Aryan Dani`, 60);
+      const description = truncateWords(guide.description, 155);
       return [
         path,
         {
@@ -763,8 +819,8 @@ export const SEO_CONFIG = {
   ...Object.fromEntries(
     SERVICE_LANDINGS.map((landing) => {
       const path = `/services/${landing.slug}`;
-      const title = `${landing.title} | Hire Aryan Dani`.slice(0, 60);
-      const description = landing.description.slice(0, 160);
+      const title = truncateWords(`${landing.title} | Hire Aryan Dani`, 60);
+      const description = truncateWords(landing.description, 160);
       const packages = getPackagesByIds(landing.relatedPackageIds);
       return [
         path,
@@ -800,7 +856,7 @@ export const SEO_CONFIG = {
                     price: String(pack.priceInr),
                     priceCurrency: "INR",
                     description: pack.name,
-                    url: `${SITE_URL}/services#packages-heading`,
+                    url: `${SITE_URL}/services#web-packages-heading`,
                   };
                 }
                 const price = aiOfferPrice(pack);
@@ -833,14 +889,14 @@ export const SEO_CONFIG = {
   ...Object.fromEntries(
     CASE_STUDIES.map((study) => {
       const path = `/work/${study.slug}`;
-      const title = `${study.title} Case Study | Aryan Dani`;
-      const description = study.oneLiner.slice(0, 155);
+      const title = truncateWords(`${study.title} Case Study | Aryan Dani`, 60);
+      const description = truncateWords(study.oneLiner, 155);
       const parent = caseStudyBreadcrumbParent(study);
       const ogImage = caseStudyOgImage(study);
       return [
         path,
         {
-          title: title.slice(0, 60),
+          title,
           description,
           keywords: `${study.title}, ${study.stack.join(", ")}, Aryan Dani case study`,
           canonical: `${SITE_URL}${path}`,

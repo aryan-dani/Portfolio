@@ -2,7 +2,7 @@ import { projects } from "../src/data/projects.js";
 
 const MAX_REDIRECTS = 4;
 
-function previewHosts() {
+const PREVIEW_HOSTS = (() => {
   const hosts = new Set();
   for (const project of projects) {
     const raw = project.links?.preview;
@@ -16,7 +16,7 @@ function previewHosts() {
     }
   }
   return hosts;
-}
+})();
 
 function parseTarget(raw) {
   if (!raw || typeof raw !== "string" || raw.length > 500) return null;
@@ -28,22 +28,30 @@ function parseTarget(raw) {
   }
   if (parsed.protocol !== "https:") return null;
   const host = parsed.hostname.toLowerCase();
-  if (!previewHosts().has(host) && !previewHosts().has(host.replace(/^www\./, ""))) return null;
+  if (!PREVIEW_HOSTS.has(host) && !PREVIEW_HOSTS.has(host.replace(/^www\./, ""))) return null;
   return parsed;
+}
+
+function isAllowedAncestorToken(token) {
+  if (!token || token === "'none'" || token === "none" || token === "'self'") return false;
+  if (token === "*" || token === "https:") return true;
+  const normalized = token.replace(/^https?:\/\//, "").replace(/:\*$|:\d+$/, "");
+  return (
+    normalized === "aryandani.com" ||
+    normalized === "www.aryandani.com" ||
+    normalized === "*.aryandani.com" ||
+    normalized === "localhost" ||
+    normalized === "127.0.0.1"
+  );
 }
 
 function framingAllowsEmbed(headers) {
   const csp = String(headers.get("content-security-policy") || "");
   const match = csp.match(/frame-ancestors\s+([^;]+)/i);
   if (match) {
-    const sources = match[1].trim().toLowerCase();
-    if (!sources || sources === "'none'" || sources === "none") return false;
-    if (sources.includes("*")) return true;
-    return (
-      sources.includes("aryandani.com") ||
-      sources.includes("localhost") ||
-      sources.includes("127.0.0.1")
-    );
+    const tokens = match[1].trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length || tokens.includes("'none'") || tokens.includes("none")) return false;
+    return tokens.some(isAllowedAncestorToken);
   }
 
   const xfo = String(headers.get("x-frame-options") || "").toLowerCase();
@@ -55,12 +63,21 @@ function framingAllowsEmbed(headers) {
 async function fetchFinal(startUrl) {
   let current = startUrl;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const response = await fetch(current, {
-      method: "GET",
+    let response = await fetch(current, {
+      method: "HEAD",
       redirect: "manual",
       headers: { Accept: "text/html,*/*;q=0.8" },
       signal: AbortSignal.timeout(6000),
     });
+    if (response.status === 405 || response.status === 501) {
+      await response.body?.cancel?.();
+      response = await fetch(current, {
+        method: "GET",
+        redirect: "manual",
+        headers: { Accept: "text/html,*/*;q=0.8" },
+        signal: AbortSignal.timeout(6000),
+      });
+    }
     await response.body?.cancel?.();
 
     const status = response.status;
@@ -98,7 +115,7 @@ export async function handleFrameCheckRequest(request, response) {
   try {
     const result = await fetchFinal(target.toString());
     if (!result) {
-      return response.status(200).json({ embeddable: true, url: target.toString() });
+      return response.status(200).json({ embeddable: false, url: target.toString() });
     }
     const embeddable = framingAllowsEmbed(result.headers);
     response.setHeader("Cache-Control", "public, max-age=300");
@@ -107,7 +124,7 @@ export async function handleFrameCheckRequest(request, response) {
       url: target.toString(),
     });
   } catch {
-    return response.status(200).json({ embeddable: true, url: target.toString() });
+    return response.status(200).json({ embeddable: false, url: target.toString() });
   }
 }
 

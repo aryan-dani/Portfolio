@@ -1,6 +1,7 @@
 import Lenis from "lenis";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { shouldUseSmoothScroll } from "../utils/device";
+import { LENIS_READY_EVENT } from "../utils/smoothScroll";
 
 const SmoothScrollContext = createContext(null);
 
@@ -45,6 +46,7 @@ export function SmoothScrollProvider({ children }) {
 
     lenisRef.current = lenis;
     window.__portfolioLenis = lenis;
+    window.dispatchEvent(new CustomEvent(LENIS_READY_EVENT));
     document.documentElement.classList.add("lenis", "lenis-smooth");
     setReady(true);
 

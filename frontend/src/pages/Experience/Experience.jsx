@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect, memo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import { m, AnimatePresence, useInView } from "framer-motion";
 import { FaChevronDown, FaExternalLinkAlt, FaMapMarkerAlt, FaCalendarAlt } from "react-icons/fa";
 import { experiences } from "../../data/experience";
 import { containerVariants, hoverSpring, defaultSpring } from "../../utils/motionVariants";
@@ -39,7 +39,7 @@ const CARD_STYLES = [
 function CardContent({ exp, style, isExpanded, onToggle }) {
   const navigate = useNavigate();
   return (
-    <motion.div
+    <m.div
       data-build-card
       className="w-full border-4 border-outline overflow-hidden"
       style={{ boxShadow: `8px 8px 0px 0px ${style.shadow}` }}
@@ -50,15 +50,25 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
         transition: hoverSpring,
       }}
     >
-      <button
+      <div
+        data-build-part="meta"
+        className="border-t-4 border-outline"
+      />
+      <div
         data-build-part="media"
-        className="w-full p-5 md:p-6 flex justify-between items-start gap-3 group cursor-none"
+        className="w-full p-5 md:p-6 flex justify-between items-start gap-3 group"
         style={style.header}
-        onClick={() => onToggle(exp.id)}
       >
         <div className="text-left">
           <h2 className="font-headline-md text-xl md:text-2xl lg:text-3xl ">
-            <span data-build-part="title">{exp.position}</span>
+            <button
+              type="button"
+              onClick={() => onToggle(exp.id)}
+              aria-expanded={isExpanded}
+              className="text-left cursor-none hover:underline focus-visible:outline-2"
+            >
+              <span data-build-part="title">{exp.position}</span>
+            </button>
           </h2>
           <h3 className="font-label-bold text-sm  mt-1 flex items-center gap-2 flex-wrap">
             {exp.companyUrl ? (
@@ -67,10 +77,9 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="opacity-75 inline-flex items-center gap-1.5 hover:underline cursor-none"
-                onClick={(e) => e.stopPropagation()}
               >
                 <span data-build-part="blurb">{exp.company}</span>
-                <FaExternalLinkAlt className="text-[10px]" />
+                <FaExternalLinkAlt className="text-[10px]" aria-hidden="true" />
               </a>
             ) : (
               <span data-build-part="blurb" className="opacity-75">{exp.company}</span>
@@ -82,19 +91,27 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
             )}
           </h3>
           <div className="md:hidden mt-2 flex items-center gap-2 opacity-60 text-xs font-label-bold ">
-            <FaCalendarAlt />
+            <FaCalendarAlt aria-hidden="true" />
             {exp.period}
-            {exp.location && <><FaMapMarkerAlt />{exp.location}</>}
+            {exp.location && <><FaMapMarkerAlt aria-hidden="true" />{exp.location}</>}
           </div>
         </div>
-        <motion.div
-          className="shrink-0 w-8 h-8 border-4 border-current flex items-center justify-center mt-1"
-          animate={{ rotate: isExpanded ? 180 : 0 }}
-          transition={{ ...defaultSpring, damping: 28 }}
+        <button
+          type="button"
+          onClick={() => onToggle(exp.id)}
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? `Collapse ${exp.company} details` : `Expand ${exp.company} details`}
+          className="shrink-0 w-8 h-8 border-4 border-current flex items-center justify-center mt-1 cursor-none"
         >
-          <FaChevronDown className="text-sm" />
-        </motion.div>
-      </button>
+          <m.span
+            animate={{ rotate: isExpanded ? 180 : 0 }}
+            transition={{ ...defaultSpring, damping: 28 }}
+            className="inline-flex"
+          >
+            <FaChevronDown className="text-sm" aria-hidden="true" />
+          </m.span>
+        </button>
+      </div>
 
       <div data-build-part="meta" className="border-t-4 border-outline">
         <div
@@ -112,7 +129,7 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
         </div>
         <AnimatePresence initial={false}>
           {isExpanded && (
-            <motion.div
+            <m.div
               style={style.body}
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
@@ -121,13 +138,10 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
               className="overflow-hidden"
             >
               <div className="p-5 md:p-6 border-t-4 border-outline flex flex-col gap-5">
-                <p className="font-body-md text-base leading-relaxed text-on-surface-variant">
-                  {exp.description}
-                </p>
                 {exp.responsibilities && (
                   <ul className="flex flex-col gap-3">
                     {exp.responsibilities.map((r, i) => (
-                      <motion.li
+                      <m.li
                         key={i}
                         className="font-body-md text-sm md:text-base flex items-start gap-3 text-on-surface"
                         initial={{ opacity: 0, x: -12 }}
@@ -141,14 +155,14 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
                           →
                         </span>
                         <span className="grow leading-relaxed" dangerouslySetInnerHTML={{ __html: r }} />
-                      </motion.li>
+                      </m.li>
                     ))}
                   </ul>
                 )}
                 {exp.technologies && (
                   <div className="flex flex-wrap gap-2 pt-2 border-t-2 border-dashed border-outline-variant">
                     {exp.technologies.map((tech) => (
-                      <motion.button
+                      <m.button
                         key={tech}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -163,27 +177,32 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
                         transition={defaultSpring}
                       >
                         {tech}
-                      </motion.button>
+                      </m.button>
                     ))}
                   </div>
                 )}
-                {exp.links?.project && (
-                  <a
-                    href={exp.links.project}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="self-start flex items-center gap-2 font-label-bold text-xs  border-4 border-outline px-4 py-2 shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all cursor-none"
-                    style={{ background: "var(--color-primary-container)", color: "var(--color-on-primary-container)" }}
-                  >
-                    <FaExternalLinkAlt /> View Project
-                  </a>
+                {Array.isArray(exp.links) && exp.links.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {exp.links.map((item) => (
+                      <a
+                        key={item.url}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="self-start flex items-center gap-2 font-label-bold text-xs border-4 border-outline px-4 py-2 shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all cursor-none"
+                        style={{ background: "var(--color-primary-container)", color: "var(--color-on-primary-container)" }}
+                      >
+                        <FaExternalLinkAlt aria-hidden="true" /> {item.name}
+                      </a>
+                    ))}
+                  </div>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -191,7 +210,7 @@ function CardContent({ exp, style, isExpanded, onToggle }) {
 
 function PeriodBadge({ exp, alignRight = false }) {
   return (
-    <motion.div
+    <m.div
       className="inline-block border-4 border-outline px-4 py-3 shadow-[4px_4px_0px_0px_var(--shadow-color)]"
       style={{ background: "var(--color-on-background)", color: "var(--color-background)" }}
       whileHover={{
@@ -215,7 +234,7 @@ function PeriodBadge({ exp, alignRight = false }) {
           {exp.location}
         </p>
       )}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -228,7 +247,7 @@ function ExperienceCard({ exp, index, isExpanded, onToggle }) {
   const isEven = index % 2 === 0;
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       key={exp.id}
       className="relative z-10 w-full mb-10 md:mb-16 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)] md:gap-x-10 items-start gap-4 overflow-visible"
@@ -258,7 +277,7 @@ function ExperienceCard({ exp, index, isExpanded, onToggle }) {
           </div>
         </>
       )}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -266,7 +285,7 @@ function TimelineDot({ index, inView, isExpanded, style }) {
   return (
     <div className="hidden md:flex justify-center pt-8 z-20">
       <div className="relative">
-        <motion.div
+        <m.div
           className="w-8 h-8 border-4 border-outline relative z-10"
           style={style.dot}
           initial={{ scale: 0 }}
@@ -274,7 +293,7 @@ function TimelineDot({ index, inView, isExpanded, style }) {
           transition={{ ...defaultSpring, delay: index * 0.05 + 0.15 }}
         />
         {inView && (
-          <motion.div
+          <m.div
             className="absolute inset-0 border-4 border-primary-container pointer-events-none"
             initial={{ scale: 1, opacity: 0.7 }}
             animate={{ scale: 2.5, opacity: 0 }}
@@ -282,7 +301,7 @@ function TimelineDot({ index, inView, isExpanded, style }) {
           />
         )}
         {isExpanded && (
-          <motion.div
+          <m.div
             className="absolute inset-0 border-4 border-outline pointer-events-none"
             animate={{ scale: [1, 2.2, 1], opacity: [0.8, 0, 0.8] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
@@ -337,7 +356,7 @@ function Experience() {
   }, [location.state]);
 
   return (
-    <motion.div
+    <m.div
       ref={scopeRef}
       data-build-grid="experience"
       className="flex flex-col gap-12 md:gap-16 relative"
@@ -386,7 +405,7 @@ function Experience() {
         scopeRef={scopeRef}
         enabled={experiences.length > 0}
       />
-    </motion.div>
+    </m.div>
   );
 }
 

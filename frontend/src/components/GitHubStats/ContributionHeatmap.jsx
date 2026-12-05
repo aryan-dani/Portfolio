@@ -26,6 +26,7 @@ function ContributionHeatmap({ contributions = [], source = "repo-stats" }) {
     const palette = crtMode ? LEVEL_COLORS_CRT : isDark ? LEVEL_COLORS_DARK : LEVEL_COLORS;
 
     const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
     const slice = contributions.slice(-WEEKS * ROWS);
     const width = WEEKS * (CELL + GAP);
     const height = ROWS * (CELL + GAP);
@@ -85,6 +86,7 @@ function ContributionHeatmap({ contributions = [], source = "repo-stats" }) {
       <div className="w-full overflow-x-auto flex justify-center">
         <canvas
           ref={canvasRef}
+          role="img"
           className="border-2 border-outline shadow-[3px_3px_0_var(--shadow-color)]"
           aria-label="GitHub contribution heatmap"
         />

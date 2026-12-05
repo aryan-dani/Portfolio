@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import KuroMarkdown, { safePartialMarkdown } from "./KuroMarkdown";
 import { KuroFace } from "./KuroFace";
 
@@ -19,7 +19,7 @@ export function TypingIndicator({ policy, label }) {
         {label && <span className="font-mono text-xs text-text-muted">{label}</span>}
         <span className="inline-flex items-end gap-1" aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <motion.span
+            <m.span
               key={i}
               className="block h-2 w-2 bg-on-surface"
               animate={animated ? { y: [0, -6, 0] } : undefined}
@@ -167,7 +167,7 @@ export function CardList({ cards, policy, onNavigate, onOpenUrl }) {
   return (
     <div className="flex w-full flex-col items-start gap-2">
       {cards.map((card, i) => (
-        <motion.div
+        <m.div
           key={`${card.type}-${card.id}`}
           className="w-full"
           initial={policy === "reduced" ? false : { opacity: 0, y: 12, scale: 0.97 }}
@@ -179,7 +179,7 @@ export function CardList({ cards, policy, onNavigate, onOpenUrl }) {
           ) : (
             <ProjectCard card={card} onNavigate={onNavigate} onOpenUrl={onOpenUrl} />
           )}
-        </motion.div>
+        </m.div>
       ))}
     </div>
   );
@@ -194,7 +194,7 @@ export function ChipRow({ chips, policy, onChip, baseDelay = 0.1, className = ""
   return (
     <div className={`flex flex-wrap gap-2 ${className}`} role="group" aria-label="Quick replies">
       {chips.map((chip, i) => (
-        <motion.button
+        <m.button
           key={`${chip.label}-${i}`}
           type="button"
           onClick={() => onChip(chip)}
@@ -208,7 +208,7 @@ export function ChipRow({ chips, policy, onChip, baseDelay = 0.1, className = ""
           }`}
         >
           {chip.label}
-        </motion.button>
+        </m.button>
       ))}
     </div>
   );
@@ -230,7 +230,7 @@ export const MessageBubble = memo(function MessageBubble({
   const isUser = message.role === "user";
   const staggerDelay = policy === "full" && initialMount ? Math.min(index, 6) * 0.04 : 0;
   return (
-    <motion.div
+    <m.div
       className={`flex flex-col gap-1.5 ${isUser ? "items-end" : "items-start"}`}
       initial={policy === "reduced" ? false : { opacity: 0, y: 12, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -263,7 +263,7 @@ export const MessageBubble = memo(function MessageBubble({
       {!isUser && isLast && !message.stream && (
         <ChipRow chips={message.chips} policy={policy} onChip={onChip} baseDelay={message.cards?.length ? 0.35 : 0.12} />
       )}
-    </motion.div>
+    </m.div>
   );
 });
 
@@ -272,14 +272,14 @@ export const MessageBubble = memo(function MessageBubble({
 export function EmptyState({ welcome, chips, policy, crtMode, onChip }) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-3.5 px-1 py-3 text-center">
-      <motion.div
+      <m.div
         className="border-2 border-outline bg-surface-variant p-1.5 shadow-[4px_4px_0_var(--shadow-color)]"
         initial={policy === "reduced" ? false : { opacity: 0, scale: 0.8, rotate: -4 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 340, damping: 20 }}
       >
         <KuroFace pupilsRef={null} mood="excited" bliss={false} sleeping={false} robot={crtMode} size={56} />
-      </motion.div>
+      </m.div>
       <div className="space-y-1.5">
         <h3 className="font-label-bold text-sm  tracking-[0.16em]">Ask Kuro</h3>
         <p className="mx-auto max-w-[17rem] text-sm leading-snug text-on-surface">{welcome}</p>

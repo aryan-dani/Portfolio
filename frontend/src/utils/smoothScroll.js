@@ -2,23 +2,51 @@ function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+export const LENIS_READY_EVENT = "portfolio-lenis-ready";
+
 /** Current scroll offset, accounting for Lenis virtual scroll. */
 export function getPortfolioScrollY() {
+  if (typeof window === "undefined") return 0;
   const lenisScroll = window.__portfolioLenis?.scroll;
   if (typeof lenisScroll === "number") return Math.max(0, lenisScroll);
   return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
 }
 
-/** Subscribe to scroll updates without dispatching native scroll events (avoids Lenis loops). */
+/** Subscribe to scroll updates, upgrading automatically when Lenis initializes. */
 export function subscribePortfolioScroll(handler) {
-  const lenis = window.__portfolioLenis;
-  if (lenis) {
-    lenis.on("scroll", handler);
-    return () => lenis.off("scroll", handler);
+  if (typeof window === "undefined") return () => {};
+
+  let activeLenis = window.__portfolioLenis;
+  if (activeLenis) {
+    activeLenis.on("scroll", handler);
+    return () => activeLenis.off("scroll", handler);
   }
 
+  let listeningWindow = true;
   window.addEventListener("scroll", handler, { passive: true });
-  return () => window.removeEventListener("scroll", handler);
+
+  const onLenisReady = () => {
+    const nextLenis = window.__portfolioLenis;
+    if (!nextLenis || nextLenis === activeLenis) return;
+    if (listeningWindow) {
+      window.removeEventListener("scroll", handler);
+      listeningWindow = false;
+    }
+    activeLenis = nextLenis;
+    activeLenis.on("scroll", handler);
+  };
+
+  window.addEventListener(LENIS_READY_EVENT, onLenisReady, { once: true });
+
+  return () => {
+    window.removeEventListener(LENIS_READY_EVENT, onLenisReady);
+    if (listeningWindow) {
+      window.removeEventListener("scroll", handler);
+    }
+    if (activeLenis) {
+      activeLenis.off("scroll", handler);
+    }
+  };
 }
 
 export function smoothScrollTo(top = 0) {
@@ -83,6 +111,7 @@ export function smoothScrollToTop() {
 }
 
 export function scrollToTopImmediate() {
+  if (typeof window === "undefined") return;
   if (window.__portfolioLenis) {
     window.__portfolioLenis.scrollTo(0, { immediate: true });
   }

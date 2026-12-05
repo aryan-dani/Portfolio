@@ -45,7 +45,26 @@ function resolveBuildDate() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function gitDateForFiles(...relativePaths) {
+  if (!relativePaths.length) return null;
+  try {
+    const quoted = relativePaths.map((p) => `"${p}"`).join(" ");
+    const out = execSync(`git log -1 --format=%cs -- ${quoted}`, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      cwd: ROOT,
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch {
+    /* not a git checkout or shallow clone without file history */
+  }
+  return null;
+}
+
 function fileMtimeDate(...relativePaths) {
+  const fromGit = gitDateForFiles(...relativePaths);
+  if (fromGit) return fromGit;
+
   let latest = 0;
   for (const relativePath of relativePaths) {
     try {
@@ -61,7 +80,14 @@ function fileMtimeDate(...relativePaths) {
 /** Source files that meaningfully change each route's content. */
 function sourcesForRoute(routePath) {
   if (routePath === "/") {
-    return ["src/data/projects.js", "src/data/stats.js", "src/data/availability.js", "src/config/seoConfig.js"];
+    return [
+      "src/data/projects.js",
+      "src/data/caseStudies.js",
+      "src/data/services.js",
+      "src/data/stats.js",
+      "src/data/availability.js",
+      "src/config/seoConfig.js",
+    ];
   }
   if (routePath === "/projects") return ["src/data/projects.js", "src/config/seoConfig.js"];
   if (routePath === "/services") {
@@ -75,7 +101,13 @@ function sourcesForRoute(routePath) {
   if (routePath === "/certifications") return ["src/data/certifications.js", "src/config/seoConfig.js"];
   if (routePath === "/skills") return ["src/data/skills.js", "src/config/seoConfig.js"];
   if (routePath === "/about") {
-    return ["src/data/availability.js", "src/config/seoConfig.js", "public/resume.pdf"];
+    return [
+      "src/data/experience.js",
+      "src/data/availability.js",
+      "src/config/seoConfig.js",
+      "public/resume.pdf",
+      "public/resume-latex.pdf",
+    ];
   }
   if (routePath === "/achievements") return ["src/data/achievements.js", "src/config/seoConfig.js"];
   return ["src/config/seoConfig.js"];
@@ -181,7 +213,7 @@ export function validateSitemapXml(xml) {
       errors.push(`url[${index}]: invalid <changefreq>`);
     }
     const p = Number(priority);
-    if (priority == null || Number.isNaN(p) || p < 0 || p > 1) {
+    if (priority == null || priority === "" || Number.isNaN(p) || p < 0 || p > 1) {
       errors.push(`url[${index}]: <priority> must be 0.0–1.0`);
     }
   }

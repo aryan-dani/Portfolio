@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { defaultSpring } from "../../utils/motionVariants";
 import { trackActionClick } from "../../utils/funnel";
 
@@ -30,7 +30,7 @@ function MagneticLink({ to, className, children, trackLabel }) {
   }, [trackLabel, to]);
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -40,7 +40,7 @@ function MagneticLink({ to, className, children, trackLabel }) {
       <Link to={to} className={className} onClick={handleClick}>
         {children}
       </Link>
-    </motion.div>
+    </m.div>
   );
 }
 

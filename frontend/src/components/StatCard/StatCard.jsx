@@ -1,10 +1,10 @@
 import { useRef, memo } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
+import { m, useInView } from "framer-motion";
 import { useCountUp } from "../../hooks/useCountUp";
 import { hoverSpring } from "../../utils/motionVariants";
 
-const MotionLink = motion.create(Link);
+const MotionLink = m.create(Link);
 
 const cardMotion = {
   initial: false,
@@ -83,7 +83,7 @@ function StatCard({ value, isPlus, label, bg, text, shadow, to, compact = false 
   }
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       className={`block ${shellClass}`}
       style={style}
@@ -91,7 +91,7 @@ function StatCard({ value, isPlus, label, bg, text, shadow, to, compact = false 
       whileHover={{ ...cardMotion.whileHover, boxShadow: hoverShadow }}
     >
       {content}
-    </motion.div>
+    </m.div>
   );
 }
 

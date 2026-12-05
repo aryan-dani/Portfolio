@@ -1,4 +1,6 @@
+import { execSync } from "node:child_process";
 import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 import { SEO_CONFIG, SEO_ROUTE_ORDER, SITE_URL } from "../src/config/seoConfig.js";
@@ -8,6 +10,7 @@ import { researchPapers } from "../src/data/research.js";
 import {
   SERVICES_GUIDES,
   SERVICES_PACKAGES,
+  SERVICE_LANDINGS,
   WEB_PACKAGES,
   formatInr,
   formatUsd,
@@ -15,9 +18,25 @@ import {
 import { INDEXNOW_KEY } from "./indexnow-key.mjs";
 import { writeSitemap } from "./generate-sitemap.mjs";
 
+const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const publicDir = new URL("../public/", import.meta.url);
 const fontsDir = new URL("./fonts/", import.meta.url);
-const contentDate = new Date().toISOString().slice(0, 10);
+
+function resolveContentDate() {
+  try {
+    const out = execSync("git log -1 --format=%cs", {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      cwd: ROOT,
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch {
+    /* ignore */
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+const contentDate = resolveContentDate();
 
 const PAPER = "#f8f7f4";
 const INK = "#131316";
@@ -152,13 +171,28 @@ const STATIC_OG_COPY = {
     headline: "Copyright &\nMIT terms",
     subline: "What you can reuse, share, and modify in this open project.",
   },
+  "/404": {
+    kicker: "404",
+    headline: "Page not found,\nplay Breakout",
+    subline: "Explore shipped AI projects, services, and notes on aryandani.com.",
+  },
 };
 
-function ogCopyForPath(path) {
-  if (STATIC_OG_COPY[path]) return STATIC_OG_COPY[path];
+function ogCopyForPath(routePath) {
+  if (STATIC_OG_COPY[routePath]) return STATIC_OG_COPY[routePath];
 
-  if (path.startsWith("/work/")) {
-    const slug = path.replace("/work/", "");
+  if (routePath.startsWith("/services/")) {
+    const slug = routePath.replace("/services/", "");
+    const landing = SERVICE_LANDINGS.find((entry) => entry.slug === slug);
+    return {
+      kicker: "SERVICES · HIRE",
+      headline: landing?.title || "Web & AI services",
+      subline: landing?.description || "Fixed quotes and clear milestones from Pune.",
+    };
+  }
+
+  if (routePath.startsWith("/work/")) {
+    const slug = routePath.replace("/work/", "");
     const study = CASE_STUDIES.find((entry) => entry.slug === slug);
     return {
       kicker: "CASE STUDY",
@@ -167,8 +201,8 @@ function ogCopyForPath(path) {
     };
   }
 
-  if (path.startsWith("/guides/")) {
-    const slug = path.replace("/guides/", "");
+  if (routePath.startsWith("/guides/")) {
+    const slug = routePath.replace("/guides/", "");
     const guide = SERVICES_GUIDES.find((entry) => entry.slug === slug);
     return {
       kicker: "GUIDE",
@@ -185,20 +219,23 @@ function ogCopyForPath(path) {
 }
 
 function buildOgSvg({ kicker, headline, subline }) {
-  const headlineLines = splitForcedLines(headline, 22, 2);
-  const sublineLines = wrapLines(subline, 48, 2);
-  const headlineStartY = headlineLines.length === 1 ? 300 : 268;
+  const headlineLines = splitForcedLines(headline, 24, 3);
+  const compactHeadline = headlineLines.length >= 3;
+  const sublineLines = wrapLines(subline, 56, 2);
+  const headlineSize = compactHeadline ? 54 : 68;
+  const lineGap = compactHeadline ? 62 : 76;
+  const headlineStartY = headlineLines.length === 1 ? 300 : compactHeadline ? 248 : 268;
   const headlineSvg = headlineLines
     .map(
       (line, index) =>
-        `<text x="88" y="${headlineStartY + index * 76}" fill="${INK}" font-family="Space Grotesk" font-size="70" font-weight="700">${xmlEscape(line)}</text>`,
+        `<text x="88" y="${headlineStartY + index * lineGap}" fill="${INK}" font-family="Space Grotesk" font-size="${headlineSize}" font-weight="700">${xmlEscape(line)}</text>`,
     )
     .join("\n  ");
-  const sublineStartY = 430;
+  const sublineStartY = compactHeadline ? 434 : 430;
   const sublineSvg = sublineLines
     .map(
       (line, index) =>
-        `<text x="88" y="${sublineStartY + index * 34}" fill="${MUTED}" font-family="Space Grotesk" font-size="26" font-weight="500">${xmlEscape(line)}</text>`,
+        `<text x="88" y="${sublineStartY + index * 34}" fill="${MUTED}" font-family="Space Grotesk" font-size="24" font-weight="500">${xmlEscape(line)}</text>`,
     )
     .join("\n  ");
 
@@ -232,45 +269,25 @@ async function renderOgPng(copy) {
   return resvg.render().asPng();
 }
 
+const ALLOWED_ROBOT_AGENTS = [
+  "*",
+  "Googlebot",
+  "Bingbot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "GPTBot",
+  "Google-Extended",
+  "ClaudeBot",
+  "anthropic-ai",
+  "PerplexityBot",
+  "CCBot",
+];
+
 function buildRobots() {
-  return `# robots.txt for ${SITE_URL}/
-
-User-agent: *
-Allow: /
-Disallow: /api/
-
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: GPTBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: CCBot
-Allow: /
-
-Sitemap: ${SITE_URL}/sitemap.xml
-`;
+  const blocks = ALLOWED_ROBOT_AGENTS.map(
+    (agent) => `User-agent: ${agent}\nAllow: /\nDisallow: /api/`,
+  ).join("\n\n");
+  return `# robots.txt for ${SITE_URL}/\n\n${blocks}\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 }
 
 function webPriceLine(pack) {
@@ -372,17 +389,32 @@ await writePublicFile("robots.txt", buildRobots());
 await writePublicFile("llms.txt", buildLlmsTxt());
 await writePublicFile("humans.txt", buildHumansTxt());
 
+const ogRoutes = [
+  ...SEO_ROUTE_ORDER.filter((routePath) => !SEO_CONFIG[routePath]?.ogImage),
+  "/404",
+];
+const expectedOgFiles = new Set([
+  "og-image.png",
+  ...ogRoutes.map((routePath) => `og-${routeSlug(routePath)}.png`),
+]);
+
+const existingPublic = await readdir(publicDir);
+await Promise.all(
+  existingPublic
+    .filter((name) => /^og-work-.+\.png$/.test(name) && !expectedOgFiles.has(name))
+    .map((name) => unlink(new URL(name, publicDir))),
+);
+
 const defaultPng = await renderOgPng(STATIC_OG_COPY["/"]);
 await writePublicFile("og-image.png", defaultPng, null);
 
-for (const path of SEO_ROUTE_ORDER) {
-  const slug = routeSlug(path);
-  const png = await renderOgPng(ogCopyForPath(path));
+for (const routePath of ogRoutes) {
+  const slug = routeSlug(routePath);
+  const png = await renderOgPng(ogCopyForPath(routePath));
   await writePublicFile(`og-${slug}.png`, png, null);
 }
 
 await removeLegacyOgSvgs();
 await writePublicFile("favicons/favicon.svg", buildFaviconSvg());
-await writePublicFile("favicons/apple-touch-icon.svg", buildFaviconSvg());
 
-console.log(`Generated SEO public assets (sitemap: ${sitemap.count} URLs, og png: ${SEO_ROUTE_ORDER.length + 1}).`);
+console.log(`Generated SEO public assets (sitemap: ${sitemap.count} URLs, og png: ${ogRoutes.length + 1}).`);

@@ -10,6 +10,17 @@ import {
   buildBaseSchemas,
 } from "../config/seoConfig";
 
+function inferOgImageMime(url) {
+  if (/\.jpe?g(?:$|\?)/i.test(url)) return "image/jpeg";
+  if (/\.webp(?:$|\?)/i.test(url)) return "image/webp";
+  if (/\.avif(?:$|\?)/i.test(url)) return "image/avif";
+  return "image/png";
+}
+
+function isGeneratedOgCard(url) {
+  return /\/og-[^/]+\.png(?:$|\?)/i.test(url);
+}
+
 /**
  * SEO hook - updates document <title>, meta tags, canonical URL,
  * Open Graph tags, Twitter Cards, and injects per-page JSON-LD
@@ -22,9 +33,11 @@ export function usePageSEO(extraData, overridePath) {
   const schemaScriptRef = useRef(null);
 
   useEffect(() => {
-    const config = SEO_CONFIG[overridePath || pathname];
+    const normalizedPath =
+      pathname && pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname || "/";
+    const pagePath = overridePath || normalizedPath;
+    const config = SEO_CONFIG[pagePath];
     if (!config) return;
-    const pagePath = overridePath || pathname;
     const image = config.ogImage || routeOgImage(pagePath) || DEFAULT_IMAGE;
     const imageAlt = config.imageAlt || DEFAULT_IMAGE_ALT;
 
@@ -41,7 +54,6 @@ export function usePageSEO(extraData, overridePath) {
     setMeta("name", "publisher", "Aryan Dani");
     setMeta("name", "application-name", SITE_NAME);
     setMeta("name", "generator", "Vite + React");
-    setMeta("name", "theme-color", "#f5f5f5");
 
     // ── Canonical ──────────────────────────────────────────
     setLink("canonical", config.canonical);
@@ -53,9 +65,14 @@ export function usePageSEO(extraData, overridePath) {
     setMeta("property", "og:type", config.ogType || "website");
     setMeta("property", "og:site_name", SITE_NAME);
     setMeta("property", "og:image", image);
-    setMeta("property", "og:image:width", "1200");
-    setMeta("property", "og:image:height", "630");
-    setMeta("property", "og:image:type", "image/png");
+    setMeta("property", "og:image:type", inferOgImageMime(image));
+    if (isGeneratedOgCard(image)) {
+      setMeta("property", "og:image:width", "1200");
+      setMeta("property", "og:image:height", "630");
+    } else {
+      removeMeta("property", "og:image:width");
+      removeMeta("property", "og:image:height");
+    }
     setMeta("property", "og:image:alt", imageAlt);
 
     // ── Twitter Cards ──────────────────────────────────────
@@ -71,6 +88,9 @@ export function usePageSEO(extraData, overridePath) {
 
     // ── JSON-LD: Person + WebSite once, then per-page schemas ──
     {
+      document.querySelectorAll('script[type="application/ld+json"][data-page-seo="true"]').forEach((node) => {
+        node.remove();
+      });
       if (schemaScriptRef.current) {
         schemaScriptRef.current.remove();
         schemaScriptRef.current = null;
@@ -103,6 +123,10 @@ export function usePageSEO(extraData, overridePath) {
 }
 
 // ── Helpers ────────────────────────────────────────────────
+
+function removeMeta(attr, key) {
+  document.querySelectorAll(`meta[${attr}="${key}"]`).forEach((node) => node.remove());
+}
 
 /**
  * Set or create a <meta> tag.

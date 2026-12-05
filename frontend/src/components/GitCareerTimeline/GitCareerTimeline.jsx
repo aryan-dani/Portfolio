@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { buildCareerRoles } from "../../utils/careerGitLog";
 import { itemVariants } from "../../utils/motionVariants";
 
@@ -18,7 +18,7 @@ const GitCareerTimeline = memo(function GitCareerTimeline({ onSelectExperience }
   };
 
   return (
-    <motion.section className="flex flex-col gap-6" variants={itemVariants}>
+    <m.section className="flex flex-col gap-6" variants={itemVariants}>
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b-4 border-outline pb-4">
         <h2 className="font-headline-md text-3xl md:text-4xl  text-on-surface">
           Career Timeline
@@ -30,11 +30,9 @@ const GitCareerTimeline = memo(function GitCareerTimeline({ onSelectExperience }
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {roles.map((role, index) => (
-          <motion.button
+          <m.div
             key={role.id}
-            type="button"
-            onClick={() => handleSelect(role.id)}
-            className="group text-left bg-surface border-4 border-outline shadow-[6px_6px_0px_0px_var(--shadow-color)] flex flex-col h-full hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[10px_10px_0px_0px_var(--shadow-color)] transition-all"
+            className="group relative text-left bg-surface border-4 border-outline shadow-[6px_6px_0px_0px_var(--shadow-color)] flex flex-col h-full hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[10px_10px_0px_0px_var(--shadow-color)] transition-all"
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-40px" }}
@@ -52,15 +50,20 @@ const GitCareerTimeline = memo(function GitCareerTimeline({ onSelectExperience }
 
             <div className="p-5 flex flex-col flex-1 gap-2">
               <h3 className="font-label-bold text-sm  leading-snug text-on-surface">
-                {role.position}
+                <button
+                  type="button"
+                  onClick={() => handleSelect(role.id)}
+                  className="text-left hover:underline cursor-none after:absolute after:inset-0 after:content-['']"
+                >
+                  {role.position}
+                </button>
               </h3>
               {role.companyUrl ? (
                 <a
                   href={role.companyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-body-md text-sm text-on-surface-variant hover:underline cursor-none"
-                  onClick={(e) => e.stopPropagation()}
+                  className="relative z-10 w-fit font-body-md text-sm text-on-surface-variant hover:underline cursor-none"
                 >
                   {role.company}
                 </a>
@@ -78,14 +81,14 @@ const GitCareerTimeline = memo(function GitCareerTimeline({ onSelectExperience }
                 </p>
               )}
             </div>
-          </motion.button>
+          </m.div>
         ))}
       </div>
 
       <p className="font-mono text-[10px]  text-text-muted text-center">
         Click a role to open the full experience · not live GitHub data
       </p>
-    </motion.section>
+    </m.section>
   );
 });
 

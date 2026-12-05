@@ -21,6 +21,7 @@
  * is never treated as a RegExp substitution token.
  */
 
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,7 +107,6 @@ function metaProperty(property, content) {
 
 function routeLinks(currentPath) {
   return SEO_ROUTE_ORDER.filter((routePath) => routePath !== currentPath)
-    .slice(0, 16)
     .map(
       (routePath) =>
         `<li><a href="${routePath}">${escapeHtml(SEO_CONFIG[routePath]?.title || routePath)}</a></li>`,
@@ -399,9 +399,21 @@ function routeArticle(path, config) {
 </article>`;
 }
 
+function inferOgImageMime(url) {
+  if (/\.jpe?g(?:$|\?)/i.test(url)) return "image/jpeg";
+  if (/\.webp(?:$|\?)/i.test(url)) return "image/webp";
+  if (/\.avif(?:$|\?)/i.test(url)) return "image/avif";
+  return "image/png";
+}
+
+function isGeneratedOgCard(url) {
+  return /\/og-[^/]+\.png(?:$|\?)/i.test(url);
+}
+
 function replaceHead(html, config, graph, routePath) {
   const image = config.ogImage || routeOgImage(routePath) || DEFAULT_IMAGE;
   const imageAlt = config.imageAlt || DEFAULT_IMAGE_ALT;
+  const generatedCard = isGeneratedOgCard(image);
   const headMeta = [
     `<title>${escapeHtml(config.title)}</title>`,
     metaName("title", config.title),
@@ -413,8 +425,8 @@ function replaceHead(html, config, graph, routePath) {
     metaName("application-name", SITE_NAME),
     metaName("generator", "Vite + React"),
     metaName("robots", config.robots),
-    metaName("theme-color", "#f5f5f5", ' media="(prefers-color-scheme: light)"'),
-    metaName("theme-color", "#272727", ' media="(prefers-color-scheme: dark)"'),
+    metaName("theme-color", "#f8f7f4", ' media="(prefers-color-scheme: light)"'),
+    metaName("theme-color", "#09090b", ' media="(prefers-color-scheme: dark)"'),
     `<link rel="canonical" href="${escapeHtml(config.canonical)}" />`,
     metaProperty("og:type", config.ogType || "website"),
     metaProperty("og:url", config.canonical),
@@ -422,9 +434,9 @@ function replaceHead(html, config, graph, routePath) {
     metaProperty("og:title", config.title),
     metaProperty("og:description", config.description),
     metaProperty("og:image", image),
-    metaProperty("og:image:width", "1200"),
-    metaProperty("og:image:height", "630"),
-    metaProperty("og:image:type", "image/png"),
+    generatedCard ? metaProperty("og:image:width", "1200") : "",
+    generatedCard ? metaProperty("og:image:height", "630") : "",
+    metaProperty("og:image:type", inferOgImageMime(image)),
     metaProperty("og:image:alt", imageAlt),
     metaProperty("og:site_name", SITE_NAME),
     metaName("twitter:card", "summary_large_image"),
@@ -440,18 +452,18 @@ function replaceHead(html, config, graph, routePath) {
     .filter(Boolean)
     .join("\n    ");
 
-  // Keep charset/viewport first; place route meta + JSON-LD before </head> (ahead of body scripts).
-  // Use a replacer function so `$` in prices is not treated as a RegExp substitution.
+  // Keep charset/viewport first; strip old meta blocks cleanly and place route meta + JSON-LD before </head>.
   return html
-    .replace(/<title>[\s\S]*?<\/title>/, "")
+    .replace(/<title>[\s\S]*?<\/title>\s*/g, "")
     .replace(
-      /<meta\s+(?:name|property)="(?:title|description|keywords|robots|author|creator|publisher|application-name|generator|theme-color|twitter:[^"]+|og:[^"]+)"[\s\S]*?>/g,
+      /<meta\s+(?:name|property)="(?:title|description|keywords|robots|author|creator|publisher|application-name|generator|theme-color|twitter:[^"]+|og:[^"]+)"[\s\S]*?>\s*/g,
       "",
     )
-    .replace(/<link rel="canonical"[\s\S]*?>/g, "")
-    .replace(/<!--\s*Structured Data[\s\S]*?-->/g, "")
-    .replace(/<script type="application\/ld\+json"[\s\S]*?<\/script>/g, "")
-    .replace(/<\/head>/i, () => `    ${headMeta}\n  </head>`);
+    .replace(/<link rel="canonical"[\s\S]*?>\s*/g, "")
+    .replace(/<!--\s*Structured Data[\s\S]*?-->\s*/g, "")
+    .replace(/<script type="application\/ld\+json"[\s\S]*?<\/script>\s*/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/<\/head>/i, () => `\n    ${headMeta}\n  </head>`);
 }
 
 async function writeRouteHtml(routePath, html) {
@@ -492,5 +504,24 @@ const notFoundHtml = replaceHead(
   `${routeArticle("/404", notFoundConfig)}\n    <div id="root"></div>`,
 );
 await writeFile(new URL("404.html", distDir), notFoundHtml, "utf8");
+
+// Sync dist/sw.js precache revision for index.html after prerendering rewrote it.
+try {
+  const swPath = new URL("sw.js", distDir);
+  const [finalIndexHtml, swSource] = await Promise.all([
+    readFile(baseHtmlPath, "utf8"),
+    readFile(swPath, "utf8"),
+  ]);
+  const indexMd5 = createHash("md5").update(finalIndexHtml, "utf8").digest("hex");
+  const updatedSw = swSource.replace(
+    /(\{url:"index\.html",revision:")([a-f0-9]+)("\})/i,
+    `$1${indexMd5}$3`,
+  );
+  if (updatedSw !== swSource) {
+    await writeFile(swPath, updatedSw, "utf8");
+  }
+} catch {
+  /* sw.js optional in custom builds */
+}
 
 console.log(`Prerendered SEO HTML for ${SEO_ROUTE_ORDER.length} routes plus 404.`);

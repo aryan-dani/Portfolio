@@ -1,9 +1,9 @@
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/700.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
 import { useState, useRef, useEffect, useCallback, memo } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { skills } from "../../data/skills";
 import { projects } from "../../data/projects";
 import { certifications } from "../../data/certifications";
@@ -103,6 +103,24 @@ function Playground() {
   const collapsedTerminalRef = useRef(null);
   const expandedTerminalRef = useRef(null);
   const inputRef = useRef(null);
+  const timeoutsRef = useRef(new Set());
+
+  const scheduleTimer = useCallback((fn, ms) => {
+    const id = window.setTimeout(() => {
+      timeoutsRef.current.delete(id);
+      fn();
+    }, ms);
+    timeoutsRef.current.add(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    const timers = timeoutsRef.current;
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
 
   const focusInput = () => {
     const selection = window.getSelection().toString();
@@ -185,10 +203,11 @@ function Playground() {
         setInputVal(cmdHistory[nextIdx]);
       }
     } else if (e.key === "Tab") {
-      e.preventDefault();
       const parts = inputVal.trim().split(/\s+/);
-      const suggestion = getSuggestion(parts[0]?.toLowerCase() || "");
-      if (suggestion) {
+      const token = parts[0]?.toLowerCase() || "";
+      const suggestion = token ? getSuggestion(token) : null;
+      if (suggestion && suggestion !== token) {
+        e.preventDefault();
         setInputVal(parts.length > 1 ? `${suggestion} ${parts.slice(1).join(" ")}` : suggestion);
       }
     }
@@ -274,14 +293,14 @@ function Playground() {
         if (!args[1] || !ROUTES[args[1]]) {
           setHistory((prev) => [
             ...prev,
-            { text: "Usage: open [home|projects|experience|research|certifications|skills|about|contact|playground|copyright]", type: "error" },
+            { text: `Usage: open [${Object.keys(ROUTES).join("|")}]`, type: "error" },
           ]);
         } else {
           setHistory((prev) => [
             ...prev,
             { text: `Opening ${args[1]}...`, type: "success" },
           ]);
-          setTimeout(() => navigate(ROUTES[args[1]]), 600);
+          scheduleTimer(() => navigate(ROUTES[args[1]]), 600);
         }
         break;
 
@@ -351,7 +370,7 @@ function Playground() {
             { text: `Description: ${proj.description}`, type: "text" },
             { text: `Routing you to project section...`, type: "success" },
           ]);
-          setTimeout(() => {
+          scheduleTimer(() => {
             navigate(`/projects?highlight=${proj.id}`);
           }, 1500);
         }
@@ -382,7 +401,7 @@ function Playground() {
           },
           { text: "Redirecting you to the About section...", type: "success" },
         ]);
-        setTimeout(() => navigate("/about"), 1500);
+        scheduleTimer(() => navigate("/about"), 1500);
         break;
 
       case "experience":
@@ -412,7 +431,7 @@ function Playground() {
           { text: "  GitHub: github.com/aryan-dani", type: "text" },
           { text: "Redirecting to services inquiry...", type: "success" },
         ]);
-        setTimeout(() => navigate("/services#inquiry"), 1500);
+        scheduleTimer(() => navigate("/services#inquiry"), 1500);
         break;
 
       case "socials":
@@ -432,11 +451,24 @@ function Playground() {
         break;
 
       case "email":
-        navigator.clipboard?.writeText(aboutInfo.email);
-        setHistory((prev) => [
-          ...prev,
-          { text: `Copied email: ${aboutInfo.email}`, type: "success" },
-        ]);
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard
+            .writeText(aboutInfo.email)
+            .then(() =>
+              setHistory((prev) => [
+                ...prev,
+                { text: `Copied email: ${aboutInfo.email}`, type: "success" },
+              ]),
+            )
+            .catch(() =>
+              setHistory((prev) => [
+                ...prev,
+                { text: `Email: ${aboutInfo.email}`, type: "info" },
+              ]),
+            );
+        } else {
+          setHistory((prev) => [...prev, { text: `Email: ${aboutInfo.email}`, type: "info" }]);
+        }
         break;
 
       case "resume":
@@ -444,7 +476,7 @@ function Playground() {
           ...prev,
           { text: "Opening resume details in About...", type: "success" },
         ]);
-        setTimeout(() => navigate("/about"), 1000);
+        scheduleTimer(() => navigate("/about"), 1000);
         break;
 
       case "date":
@@ -531,7 +563,7 @@ function Playground() {
           { text: "  React 19, Vite, TypeScript, Tailwind CSS, Supabase R&I Portal, Debate Hub.", type: "text" },
           { text: "Opening case study /work/csi-mitwpu...", type: "success" },
         ]);
-        setTimeout(() => navigate("/work/csi-mitwpu"), 900);
+        scheduleTimer(() => navigate("/work/csi-mitwpu"), 900);
         break;
 
       case "devmode":
@@ -606,7 +638,7 @@ function Playground() {
       }
 
       case "ask": {
-        const question = originalArgs.slice(1).join(" ").trim();
+        const question = originalArgs.join(" ").trim();
         if (!question) {
           setHistory((prev) => [...prev, { text: "Usage: ask <your question>", type: "error" }]);
           break;
@@ -655,7 +687,7 @@ function Playground() {
           { text: "Initializing skills graph view...", type: "info" },
           { text: "Routing to /skills with Graph mode ready for launch.", type: "success" },
         ]);
-        setTimeout(() => navigate("/skills"), 900);
+        scheduleTimer(() => navigate("/skills"), 900);
         break;
 
       default: {
@@ -795,7 +827,7 @@ function Playground() {
 
       {/* Render collapsed inline terminal */}
       {!isExpanded && (
-        <motion.div
+        <m.div
           ref={collapsedTerminalRef}
           className="nb-cli-container border-4 border-outline bg-surface p-6 font-mono flex flex-col relative overflow-hidden min-h-120 h-120 w-full shadow-[8px_8px_0px_0px_var(--shadow-color)] paint-isolate hover-gpu"
           onClick={focusInput}
@@ -805,7 +837,7 @@ function Playground() {
           transition={{ type: "spring", stiffness: 180, damping: 32 }}
         >
           {renderTerminalContent()}
-        </motion.div>
+        </m.div>
       )}
 
       {/* Render expanded terminal in a portal */}
@@ -813,7 +845,7 @@ function Playground() {
         <AnimatePresence>
           {isExpanded && (
               <>
-                <motion.div
+                <m.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -822,7 +854,7 @@ function Playground() {
                   className="fixed inset-0 bg-black/60 z-190 cursor-none gpu-layer"
                 />
                 <div className="fixed inset-0 z-200 flex items-center justify-center p-3 sm:p-4 md:p-6 pointer-events-none">
-                  <motion.div
+                  <m.div
                     ref={expandedTerminalRef}
                     className="nb-cli-container pointer-events-auto bg-surface p-4 sm:p-5 md:p-6 font-mono flex flex-col relative w-full h-full max-w-[1600px] overflow-hidden border-4 border-outline shadow-[6px_6px_0_var(--shadow-color)] gpu-layer paint-isolate"
                     onClick={focusInput}
@@ -836,7 +868,7 @@ function Playground() {
                     style={{ transformOrigin: "center" }}
                   >
                     {renderTerminalContent()}
-                  </motion.div>
+                  </m.div>
                 </div>
             </>
           )}

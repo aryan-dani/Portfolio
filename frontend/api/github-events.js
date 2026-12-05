@@ -22,7 +22,7 @@ export async function handleGitHubEventsRequest(_request, response) {
   try {
     const token = getGitHubToken();
     const res = await githubFetch(`/users/${GITHUB_USER}/events/public?per_page=10`, token);
-    if (res.status === 403) {
+    if (res.status === 403 || res.status === 429) {
       const stale = await readGithubCache(redis, CACHE_KEY, { allowStale: true });
       if (stale) {
         response.setHeader("X-GitHub-Events-Cache", "stale");

@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useMotionPolicy } from "../../hooks/useMotionPolicy";
 
 const Reveal = memo(function Reveal({
@@ -11,7 +11,7 @@ const Reveal = memo(function Reveal({
   ...rest
 }) {
   const policy = useMotionPolicy();
-  const MotionTag = motion[Tag] || motion.div;
+  const MotionTag = m[Tag] || m.div;
 
   if (policy === "reduced") {
     const Static = Tag;

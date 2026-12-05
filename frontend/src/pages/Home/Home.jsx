@@ -1,10 +1,10 @@
 import { lazy, memo, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { aboutInfo } from "../../data/experience";
 import { portfolioStats } from "../../data/stats";
 import { CASE_STUDIES } from "../../data/caseStudies";
-import { getProjectById } from "../../data/projects";
+import { getProjectById, projects } from "../../data/projects";
 import {
   WEB_PACKAGES,
   SERVICES_PACKAGES,
@@ -139,7 +139,8 @@ const SectionTitle = ({ id, children }) => (
 );
 
 const Home = memo(function Home() {
-  usePageSEO();
+  const homeSeoData = useMemo(() => ({ projects }), []);
+  usePageSEO(homeSeoData);
   const preferLite = useMediaQuery(MOBILE_LITE_QUERY);
   const showCommandHint = useMediaQuery(FINE_POINTER_QUERY);
   const [mountGlobe, setMountGlobe] = useState(false);
@@ -188,7 +189,7 @@ const Home = memo(function Home() {
   const startingPrices = useMemo(() => pickStartingPrices(), []);
 
   return (
-    <motion.section
+    <m.section
       className="flex flex-col gap-10 lg:gap-14 w-full relative pb-4"
       variants={containerVariants}
       initial={settled ? false : "hidden"}
@@ -197,8 +198,8 @@ const Home = memo(function Home() {
       {/* Hero */}
       <div className="flex flex-col lg:flex-row gap-6 xl:gap-12 items-center justify-between relative z-10">
         <div className="flex-1 flex flex-col gap-2.5 lg:gap-3.5 max-w-2xl w-full z-10">
-          <motion.div variants={itemVariants}>
-            <motion.h1
+          <m.div variants={itemVariants}>
+            <m.h1
               data-intro-name-target
               className="font-headline-xl text-5xl md:text-6xl xl:text-8xl text-on-background  leading-none bg-surface border-4 border-outline p-3 md:p-4 shadow-[8px_8px_0px_0px_var(--shadow-color)] inline-block w-fit relative"
               whileHover={{
@@ -211,33 +212,33 @@ const Home = memo(function Home() {
               <span data-intro-name-text className="relative">
                 {aboutInfo.name}
               </span>
-            </motion.h1>
-          </motion.div>
+            </m.h1>
+          </m.div>
 
-          <motion.p
+          <m.p
             className="font-headline-md text-base md:text-xl text-on-surface bg-surface border-4 border-outline px-4 py-1.5 md:py-2 w-fit shadow-[4px_4px_0px_0px_var(--shadow-color)] "
             variants={itemVariants}
           >
             Freelance AI Engineer &amp; Full-Stack Developer
-          </motion.p>
+          </m.p>
 
-          <motion.h2
+          <m.h2
             className="font-headline-md text-lg md:text-2xl text-on-primary-container bg-primary-container border-4 border-outline py-1.5 px-4 w-fit min-w-[19ch] shadow-[4px_4px_0px_0px_var(--shadow-color)] "
             variants={itemVariants}
           >
             <TypeWriter texts={ROLES} speed={120} deleteSpeed={60} pauseTime={3200} />
-          </motion.h2>
+          </m.h2>
 
-          <motion.p
+          <m.p
             className="font-body-lg text-base md:text-lg text-on-surface bg-surface border-4 border-outline p-3 md:p-4 shadow-[4px_4px_0px_0px_var(--shadow-color)] max-w-xl leading-snug"
             variants={itemVariants}
           >
             I build websites, web apps, and grounded AI tools for startups, product teams, and local
             businesses. Based in Pune and open to remote clients worldwide. Send a short brief and get
             a fixed quote.
-          </motion.p>
+          </m.p>
 
-          <motion.div className="flex flex-wrap items-center gap-2.5 lg:gap-3 mt-0.5" variants={itemVariants}>
+          <m.div className="flex flex-wrap items-center gap-2.5 lg:gap-3 mt-0.5" variants={itemVariants}>
             <MagneticLink
               to={PRIMARY_CTA.to}
               trackLabel={PRIMARY_CTA.label}
@@ -280,10 +281,10 @@ const Home = memo(function Home() {
                 {showCommandHint ? "or press Ctrl/Alt+K" : "or open the menu"}
               </span>
             </div>
-          </motion.div>
+          </m.div>
         </div>
 
-        <motion.div
+        <m.div
           className="flex-1 w-full flex justify-center lg:justify-end mt-2 lg:mt-0 max-w-[560px] lg:max-w-none mx-auto lg:mx-0"
           variants={heroVariants}
         >
@@ -296,11 +297,11 @@ const Home = memo(function Home() {
               <TechGlobe />
             )}
           </Suspense>
-        </motion.div>
+        </m.div>
       </div>
 
       {/* Brief builder */}
-      <motion.section
+      <m.section
         aria-labelledby="brief-heading"
         className="flex flex-col gap-5"
         {...revealProps}
@@ -310,10 +311,10 @@ const Home = memo(function Home() {
           Pick a chip. Four agents draft scope, stack, timeline, and price from real packages.
         </p>
         <BriefBuilder />
-      </motion.section>
+      </m.section>
 
       {/* Selected work */}
-      <motion.section
+      <m.section
         aria-labelledby="selected-work-heading"
         className="flex flex-col gap-5"
         {...revealProps}
@@ -352,10 +353,10 @@ const Home = memo(function Home() {
             </Link>
           ))}
         </div>
-      </motion.section>
+      </m.section>
 
       {/* Capabilities */}
-      <motion.section
+      <m.section
         aria-labelledby="capabilities-heading"
         className="flex flex-col gap-5"
         {...revealProps}
@@ -373,10 +374,10 @@ const Home = memo(function Home() {
             </MagneticLink>
           ))}
         </div>
-      </motion.section>
+      </m.section>
 
       {/* How it works */}
-      <motion.section
+      <m.section
         aria-labelledby="how-it-works-heading"
         className="flex flex-col gap-5"
         {...revealProps}
@@ -411,10 +412,10 @@ const Home = memo(function Home() {
             </div>
           ))}
         </div>
-      </motion.section>
+      </m.section>
 
       {/* Closing band */}
-      <motion.div
+      <m.div
         className="w-full border-4 border-outline bg-primary-container text-on-primary-container p-5 md:p-6 shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col md:flex-row md:items-center gap-5 md:gap-8"
         {...revealProps}
       >
@@ -433,9 +434,9 @@ const Home = memo(function Home() {
         >
           {PRIMARY_CTA.label}
         </MagneticLink>
-      </motion.div>
+      </m.div>
 
-      <motion.div
+      <m.div
         className="bg-hatch border-4 border-outline p-3 md:p-4 shadow-[4px_4px_0_var(--shadow-color)] w-full"
         {...revealProps}
       >
@@ -466,8 +467,8 @@ const Home = memo(function Home() {
             text="var(--color-on-surface)"
           />
         </div>
-      </motion.div>
-    </motion.section>
+      </m.div>
+    </m.section>
   );
 });
 

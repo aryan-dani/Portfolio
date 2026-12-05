@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 
 const STORAGE_KEY = "portfolio_onboarding_hint_dismissed";
 
@@ -44,7 +44,7 @@ const OnboardingHint = memo(function OnboardingHint() {
   return (
     <AnimatePresence>
       {isVisible && (
-        <motion.div
+        <m.div
           className="fixed left-auto right-6 bottom-36 z-[60] max-w-sm border-4 border-outline bg-surface p-4 shadow-[8px_8px_0_var(--shadow-color)] pointer-events-auto"
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -71,7 +71,7 @@ const OnboardingHint = memo(function OnboardingHint() {
               Got it
             </button>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

@@ -11,10 +11,26 @@ const BALL_R = 7;
 const BASE_SPEED = 220;
 const MAX_SPEED = 320;
 
+function readBreakoutHigh() {
+  try {
+    return Number(localStorage.getItem(STORAGE_KEY) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function writeBreakoutHigh(value) {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(value));
+  } catch {
+    /* ignore */
+  }
+}
+
 function BreakoutGame({ onScore }) {
   const canvasRef = useRef(null);
   const loopRef = useRef({ raf: 0, stop: null });
-  const highRef = useRef(Number(localStorage.getItem(STORAGE_KEY) || 0));
+  const highRef = useRef(readBreakoutHigh());
   const onScoreRef = useRef(onScore);
   const [score, setScore] = useState(0);
   const [high, setHigh] = useState(highRef.current);
@@ -27,6 +43,7 @@ function BreakoutGame({ onScore }) {
 
     loopRef.current.stop?.();
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     const W = canvas.width;
     const H = canvas.height;
     let localScore = 0;
@@ -53,12 +70,10 @@ function BreakoutGame({ onScore }) {
       alive: true,
     }));
 
-    const ink = () =>
-      getComputedStyle(document.documentElement).getPropertyValue("--color-on-surface").trim() || "#131316";
-    const surface = () =>
-      getComputedStyle(document.documentElement).getPropertyValue("--color-surface").trim() || "#fff";
-    const fill = () =>
-      getComputedStyle(document.documentElement).getPropertyValue("--color-primary-container").trim() || "#131316";
+    const rootStyle = getComputedStyle(document.documentElement);
+    const inkColor = rootStyle.getPropertyValue("--color-on-surface").trim() || "#131316";
+    const surfaceColor = rootStyle.getPropertyValue("--color-surface").trim() || "#fff";
+    const fillColor = rootStyle.getPropertyValue("--color-primary-container").trim() || "#131316";
 
     const setPaddleFromClientX = (clientX) => {
       const rect = canvas.getBoundingClientRect();
@@ -127,7 +142,7 @@ function BreakoutGame({ onScore }) {
           if (localScore > highRef.current) {
             highRef.current = localScore;
             setHigh(localScore);
-            localStorage.setItem(STORAGE_KEY, String(localScore));
+            writeBreakoutHigh(localScore);
             onScoreRef.current?.();
           }
         }
@@ -139,11 +154,11 @@ function BreakoutGame({ onScore }) {
         return;
       }
 
-      ctx.fillStyle = surface();
+      ctx.fillStyle = surfaceColor;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = fill();
+      ctx.fillStyle = fillColor;
       ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
-      ctx.strokeStyle = ink();
+      ctx.strokeStyle = inkColor;
       ctx.lineWidth = 2;
       ctx.strokeRect(paddle.x, paddle.y, paddle.w, paddle.h);
 
@@ -154,10 +169,10 @@ function BreakoutGame({ onScore }) {
 
       bricks.forEach((b) => {
         if (!b.alive) return;
-        ctx.fillStyle = fill();
+        ctx.fillStyle = fillColor;
         ctx.fillRect(b.x, b.y, b.w, b.h);
         ctx.strokeRect(b.x, b.y, b.w, b.h);
-        ctx.fillStyle = surface();
+        ctx.fillStyle = surfaceColor;
         ctx.font = "700 13px Space Grotesk, monospace";
         ctx.fillText(b.ch, b.x + b.w / 2 - 5, b.y + 16);
       });

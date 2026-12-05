@@ -61,14 +61,22 @@ export async function githubGraphQL(query, variables = {}, token = getGitHubToke
   return res.json();
 }
 
+const MAX_CACHE_KEYS = 200;
+
 export function readMemoryCache(key, ttlMs) {
   const entry = memoryStore.get(key);
   if (!entry) return null;
-  if (Date.now() - entry.at > ttlMs) return null;
+  if (Date.now() - entry.at > ttlMs) {
+    return null;
+  }
   return entry.data;
 }
 
 export function writeMemoryCache(key, data) {
+  if (memoryStore.size >= MAX_CACHE_KEYS) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey !== undefined) memoryStore.delete(oldestKey);
+  }
   memoryStore.set(key, { at: Date.now(), data });
 }
 

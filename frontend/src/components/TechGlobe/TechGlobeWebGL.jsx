@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllSkills } from "../../data/skills";
 import { useTheme } from "../../context/ThemeContext";
 import { useMotionPolicy } from "../../hooks/useMotionPolicy";
+import TechGlobeFallback from "./TechGlobeFallback";
 
 const MAX_NODES = 28;
 const DOT_COUNT = 1400;
@@ -60,11 +61,12 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const policy = useMotionPolicy();
+  const [webglFailed, setWebglFailed] = useState(false);
   const nodes = useMemo(() => buildNodes(getAllSkills()), []);
 
   useEffect(() => {
     const mount = mountRef.current;
-    if (!mount || policy === "reduced") return undefined;
+    if (!mount || policy === "reduced" || webglFailed) return undefined;
 
     let disposed = false;
     let raf = 0;
@@ -72,6 +74,11 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
     let scene;
     let camera;
     let sphere;
+    let shellGeo;
+    let shellMat;
+    let nodeGeo;
+    let lineGeo;
+    let lineMat;
     let nodeGroup;
     let lineGroup;
     let three;
@@ -144,7 +151,12 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
     };
 
     const boot = async () => {
-      three = await import("three");
+      try {
+        three = await import("three");
+      } catch {
+        if (!disposed) setWebglFailed(true);
+        return;
+      }
       if (disposed) return;
 
       const {
@@ -166,11 +178,16 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
         Vector2,
       } = three;
 
+      try {
+        renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      } catch {
+        if (!disposed) setWebglFailed(true);
+        return;
+      }
       scene = new Scene();
       camera = new PerspectiveCamera(42, 1, 0.1, 100);
       camera.position.z = 4.2;
 
-      renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
       renderer.setClearColor(0x000000, 0);
       mount.appendChild(renderer.domElement);
       renderer.domElement.className = "block h-full w-full touch-none cursor-none";
@@ -198,9 +215,9 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
         positions[i * 3 + 2] = r * Math.cos(phi);
         sizes[i] = 0.6 + Math.random() * 1.4;
       }
-      const shellGeo = new BufferGeometry();
+      shellGeo = new BufferGeometry();
       shellGeo.setAttribute("position", new Float32BufferAttribute(positions, 3));
-      const shellMat = new PointsMaterial({
+      shellMat = new PointsMaterial({
         color: new Color(ink[0], ink[1], ink[2]),
         size: 0.028,
         sizeAttenuation: true,
@@ -216,7 +233,7 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
       scene.add(lineGroup);
       scene.add(nodeGroup);
 
-      const nodeGeo = new SphereGeometry(0.045, 12, 12);
+      nodeGeo = new SphereGeometry(0.045, 12, 12);
       nodes.forEach((node) => {
         const mat = new MeshBasicMaterial({
           color: new Color(ink[0], ink[1], ink[2]),
@@ -247,9 +264,9 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
         }
       }
       if (linePositions.length) {
-        const lineGeo = new BufferGeometry();
+        lineGeo = new BufferGeometry();
         lineGeo.setAttribute("position", new Float32BufferAttribute(new Float32Array(linePositions), 3));
-        const lineMat = new LineBasicMaterial({
+        lineMat = new LineBasicMaterial({
           color: new Color(muted[0], muted[1], muted[2]),
           transparent: true,
           opacity: 0.35,
@@ -321,13 +338,15 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
         }
       };
 
+      const onPointerLeave = () => {
+        setHover(null);
+        onPointerUp();
+      };
+
       renderer.domElement.addEventListener("pointerdown", onPointerDown);
       renderer.domElement.addEventListener("pointermove", onPointerMove);
       renderer.domElement.addEventListener("pointerup", onPointerUp);
-      renderer.domElement.addEventListener("pointerleave", () => {
-        setHover(null);
-        onPointerUp();
-      });
+      renderer.domElement.addEventListener("pointerleave", onPointerLeave);
       renderer.domElement.addEventListener("click", onClick);
 
       const observer = new IntersectionObserver(
@@ -353,6 +372,7 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
         renderer.domElement.removeEventListener("pointerdown", onPointerDown);
         renderer.domElement.removeEventListener("pointermove", onPointerMove);
         renderer.domElement.removeEventListener("pointerup", onPointerUp);
+        renderer.domElement.removeEventListener("pointerleave", onPointerLeave);
         renderer.domElement.removeEventListener("click", onClick);
         document.removeEventListener("visibilitychange", onVisibility);
         observer.disconnect();
@@ -370,12 +390,19 @@ const TechGlobeWebGL = memo(function TechGlobeWebGL() {
         renderer.dispose();
         renderer.domElement.remove();
       }
+      shellGeo?.dispose?.();
+      shellMat?.dispose?.();
+      nodeGeo?.dispose?.();
+      lineGeo?.dispose?.();
+      lineMat?.dispose?.();
       nodeMeshes.forEach((mesh) => {
         mesh.geometry?.dispose?.();
         mesh.material?.dispose?.();
       });
     };
-  }, [navigate, nodes, policy, theme]);
+  }, [navigate, nodes, policy, theme, webglFailed]);
+
+  if (webglFailed) return <TechGlobeFallback />;
 
   return (
     <div className="relative w-full max-w-[640px] aspect-[1.15] min-h-[340px]">

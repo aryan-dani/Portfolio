@@ -1,5 +1,6 @@
 // Utility to get the correct asset path with base URL
 export const getAssetPath = (path) => {
+  if (!path || typeof path !== "string") return "";
   // If it's an external URL, return as-is
   if (path.startsWith("http://") || path.startsWith("https://")) {
     return path;

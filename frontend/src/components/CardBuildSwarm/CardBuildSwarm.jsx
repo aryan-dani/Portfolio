@@ -500,10 +500,11 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
   themeRef.current = { dark: isDark, crt: crtMode };
 
   const timersRef = useRef([]);
-  const playingRef = useRef(false);
   const generationRef = useRef(0);
   const enabledRef = useRef(enabled);
   const eligibleRef = useRef(false);
+  const playingRef = useRef(false);
+  const unmountedRef = useRef(false);
   const ignoreAbortRef = useRef(false);
   const originalsRef = useRef(new WeakMap());
   const observerRef = useRef(null);
@@ -1042,17 +1043,20 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
       if (!force && sessionStorage.getItem(key)) return;
 
       await waitForBootDone();
+      if (unmountedRef.current || !eligibleRef.current) return;
       if (!force) await delay(160);
+      if (unmountedRef.current || !eligibleRef.current) return;
 
       let scope = resolveScope();
       let cards = [];
       for (let attempt = 0; attempt < 14; attempt += 1) {
+        if (unmountedRef.current) return;
         scope = resolveScope();
         cards = collectAllCards(scope);
         if (cards.length > 0) break;
         await delay(100);
       }
-      if (!scope || cards.length === 0) return;
+      if (unmountedRef.current || !scope || cards.length === 0) return;
 
       const generation = generationRef.current + 1;
       generationRef.current = generation;
@@ -1893,8 +1897,12 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
     };
   }, [playing, abortAndReveal, chaos, revealOneCard]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    unmountedRef.current = false;
+    const scopeNode = scopeRef?.current;
+    const originals = originalsRef.current;
+    return () => {
+      unmountedRef.current = true;
       generationRef.current += 1;
       clearTimers();
       playingRef.current = false;
@@ -1904,18 +1912,17 @@ const CardBuildSwarm = memo(function CardBuildSwarm({
         observerRef.current = null;
       }
       const scope =
-        scopeRef?.current ||
+        scopeNode ||
         document.querySelector(`[data-build-grid="${storageKey}"]`);
       if (scope) {
         scope.querySelectorAll("[data-build-card]").forEach((card) => {
-          restoreOriginals(card, originalsRef.current);
+          restoreOriginals(card, originals);
           clearBuildAttrs(card);
           setPhase(card, null);
         });
       }
-    },
-    [clearTimers, scopeRef, storageKey, stopPhysicsLoop],
-  );
+    };
+  }, [clearTimers, scopeRef, storageKey, stopPhysicsLoop]);
 
   if (!eligible) return null;
 

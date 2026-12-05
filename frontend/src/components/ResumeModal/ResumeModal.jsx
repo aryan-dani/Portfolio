@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useModalLock } from "../../hooks/useModalLock";
 import { modalBackdropVariants, modalContentVariants } from "../../utils/motionVariants";
 import { FaExternalLinkAlt, FaFileDownload, FaTimes } from "react-icons/fa";
@@ -87,7 +87,7 @@ export default function ResumeModal({ isOpen, onClose, initialVersion = "classic
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-100 flex items-center justify-center p-3 sm:p-5 md:p-6 gpu-layer cursor-none">
-          <motion.div
+          <m.div
             variants={modalBackdropVariants}
             initial="hidden"
             animate="visible"
@@ -96,7 +96,7 @@ export default function ResumeModal({ isOpen, onClose, initialVersion = "classic
             className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-none"
           />
 
-          <motion.div
+          <m.div
             variants={modalContentVariants}
             initial="hidden"
             animate="visible"
@@ -151,15 +151,29 @@ export default function ResumeModal({ isOpen, onClose, initialVersion = "classic
                 className="flex flex-wrap gap-2"
                 role="tablist"
                 aria-label="Resume version"
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                  e.preventDefault();
+                  const currentIdx = versions.findIndex((v) => v.id === active?.id);
+                  const step = e.key === "ArrowRight" ? 1 : -1;
+                  const next = versions[(currentIdx + step + versions.length) % versions.length];
+                  if (next) {
+                    setActiveId(next.id);
+                    document.getElementById(`resume-tab-${next.id}`)?.focus();
+                  }
+                }}
               >
                 {versions.map((version) => {
                   const selected = version.id === active?.id;
                   return (
                     <button
                       key={version.id}
+                      id={`resume-tab-${version.id}`}
                       type="button"
                       role="tab"
                       aria-selected={selected}
+                      aria-controls="resume-tabpanel"
+                      tabIndex={selected ? 0 : -1}
                       onClick={() => setActiveId(version.id)}
                       className={`border-2 border-outline px-3 py-1.5 font-label-bold text-xs  transition-all cursor-none ${
                         selected
@@ -178,6 +192,9 @@ export default function ResumeModal({ isOpen, onClose, initialVersion = "classic
             </div>
 
             <div
+              id="resume-tabpanel"
+              role="tabpanel"
+              aria-labelledby={`resume-tab-${active?.id}`}
               className="relative z-0 grow w-full min-h-0 overflow-y-auto overscroll-contain bg-surface-variant cursor-none no-scrollbar"
               data-lenis-prevent
             >
@@ -213,7 +230,7 @@ export default function ResumeModal({ isOpen, onClose, initialVersion = "classic
                 />
               )}
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>,

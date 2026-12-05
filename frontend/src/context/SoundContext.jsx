@@ -16,6 +16,8 @@ export function SoundProvider({ children }) {
     }
     return stored !== "false";
   });
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
   const audioRef = useRef(null);
   const masterRef = useRef(null);
   const unlockedRef = useRef(false);
@@ -30,7 +32,7 @@ export function SoundProvider({ children }) {
 
   /** Create/resume AudioContext only after a real user gesture (click/keydown). */
   const unlockAudio = useCallback(async ({ allowDisabled = false } = {}) => {
-    if (!enabled && !allowDisabled) return null;
+    if (!enabledRef.current && !allowDisabled) return null;
 
     try {
       if (!audioRef.current) {
@@ -50,16 +52,16 @@ export function SoundProvider({ children }) {
       unlockedRef.current = false;
       return null;
     }
-  }, [enabled]);
+  }, []);
 
   const play = useCallback(
     (kind = "click", { fromGesture = false } = {}) => {
-      if (!enabled) return;
+      if (!enabledRef.current) return;
 
       if (fromGesture) {
         // Fire-and-forget unlock; play once context is running.
         void unlockAudio().then((ctx) => {
-          if (!ctx) return;
+          if (!ctx || !enabledRef.current) return;
           playUiSound(ctx, masterRef, kind);
         });
         return;
@@ -70,24 +72,20 @@ export function SoundProvider({ children }) {
       if (!ctx) return;
       playUiSound(ctx, masterRef, kind);
     },
-    [enabled, getRunningContext, unlockAudio],
+    [getRunningContext, unlockAudio],
   );
 
   const toggleSound = useCallback(() => {
-    setEnabled((current) => {
-      const next = !current;
-      writeStorage(STORAGE_KEY, String(next));
-      if (next) {
-        // Toggle is a user gesture - unlock immediately.
-        queueMicrotask(() => {
-          void unlockAudio({ allowDisabled: true });
-        });
-      } else if (audioRef.current) {
-        unlockedRef.current = false;
-        void audioRef.current.suspend?.();
-      }
-      return next;
-    });
+    const next = !enabledRef.current;
+    enabledRef.current = next;
+    writeStorage(STORAGE_KEY, String(next));
+    setEnabled(next);
+    if (next) {
+      void unlockAudio({ allowDisabled: true });
+    } else if (audioRef.current) {
+      unlockedRef.current = false;
+      void audioRef.current.suspend?.();
+    }
   }, [unlockAudio]);
 
   useEffect(() => {

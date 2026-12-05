@@ -82,11 +82,12 @@ async function main() {
     await ctx.close();
   }
 
-  // --- Home transfer size (returning visitor, no intro) ---
+  // --- Home transfer size (returning / reduced-motion visitor, no intro overlay) ---
   {
     const ctx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       userAgent: UA,
+      reducedMotion: "reduce",
     });
     await ctx.addInitScript(() => {
       localStorage.setItem("portfolio_visited", "true");
@@ -102,11 +103,10 @@ async function main() {
       }
       return Math.round(total);
     });
-    // Soft check - first visit with intro is heavier; this is returning visitor
     check(
       "returningHomeTransferKb",
-      kb <= budgets.firstVisitHomeTransferKb * 2,
-      `${kb}KB transferred (soft budget ${budgets.firstVisitHomeTransferKb * 2}KB for returning)`,
+      kb <= budgets.firstVisitHomeTransferKb,
+      `${kb}KB transferred (budget ${budgets.firstVisitHomeTransferKb}KB)`,
     );
     await ctx.close();
   }
@@ -116,6 +116,7 @@ async function main() {
     const ctx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       userAgent: UA,
+      reducedMotion: "reduce",
     });
     await ctx.addInitScript(() => {
       localStorage.setItem("portfolio_visited", "true");
@@ -143,8 +144,7 @@ async function main() {
       await page.evaluate(() => {
         window.__cls = 0;
       });
-      // Phase 0 records baseline; hard fail only if catastrophic (>0.25)
-      check(key, cls <= Math.max(budget, 0.25), `CLS=${cls} (target ${budget})`);
+      check(key, cls <= budget, `CLS=${cls} (target ${budget})`);
     }
     await ctx.close();
   }
@@ -160,6 +160,7 @@ async function main() {
         isMobile: !!viewport.isMobile,
         hasTouch: !!viewport.hasTouch,
         userAgent: UA,
+        reducedMotion: "reduce",
       });
       await ctx.addInitScript(() => {
         localStorage.setItem("portfolio_visited", "true");

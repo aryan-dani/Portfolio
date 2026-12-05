@@ -38,6 +38,11 @@ export function ThemeProvider({ children }) {
     root.classList.toggle("crt", crtMode);
     root.style.colorScheme = crtMode ? "dark" : isDark ? "dark" : "light";
 
+    const themeHex = crtMode ? "#050805" : isDark ? "#09090b" : "#f8f7f4";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((tag) => {
+      tag.setAttribute("content", themeHex);
+    });
+
     writeStorage("portfolio_theme", theme);
     writeStorage("portfolio_crt", String(crtMode));
   }, [theme, crtMode]);

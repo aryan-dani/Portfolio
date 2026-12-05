@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { FaSearch, FaTimes, FaChevronDown } from "react-icons/fa";
 import { projects, projectCategories } from "../../data/projects";
 import { containerVariants, cardVariants } from "../../utils/motionVariants";
@@ -20,7 +20,7 @@ import { PRIMARY_CTA } from "../../data/availability";
 
 function Projects() {
   usePageSEO(useMemo(() => ({ projects }), []));
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [searchTerm,   setSearchTerm]   = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedTags, setSelectedTags] = useState([]);
@@ -65,14 +65,13 @@ function Projects() {
   useEffect(() => {
     const searchQuery = searchParams.get("search");
     const highlightParam = searchParams.get("highlight");
-    if (searchQuery) { setSearchTerm(searchQuery); setSearchParams({}, { replace: true }); }
+    if (searchQuery) setSearchTerm(searchQuery);
     if (highlightParam) {
       const id = parseInt(highlightParam, 10);
       const project = projects.find((p) => p.id === id);
       if (project) { openProject(project); setHighlightedId(id); }
-      setSearchParams({}, { replace: true });
     }
-  }, [searchParams, setSearchParams, openProject]);
+  }, [searchParams, openProject]);
 
   useEffect(() => {
     if (highlightedId) {
@@ -102,7 +101,7 @@ function Projects() {
 
   return (
     <>
-      <motion.section
+      <m.section
         ref={scopeRef}
         data-build-grid="projects"
         className="flex flex-col gap-12 md:gap-16 w-full"
@@ -118,7 +117,7 @@ function Projects() {
           description="Systems engineered to resist and adapt. Full-stack applications with modern architectures. AI-powered solutions and creative experiments."
         >
           {/* Search + Filters */}
-          <motion.div
+          <m.div
             className="flex flex-col xl:flex-row gap-6 w-full justify-between items-stretch xl:items-center mt-4"
             variants={cardVariants}
           >
@@ -143,7 +142,7 @@ function Projects() {
               {projectCategories.map((category) => {
                 const isSelected = activeFilter === category.id;
                 return (
-                  <motion.button
+                  <m.button
                     key={category.id}
                     className={`border-2 border-outline px-4 py-2 font-label-bold text-[11px]  tracking-[0.12em] transition-all cursor-none ${
                       isSelected
@@ -155,7 +154,7 @@ function Projects() {
                     whileTap={{ scale: 0.97 }}
                   >
                     {category.label}
-                  </motion.button>
+                  </m.button>
                 );
               })}
               {buildEnabled && (
@@ -182,10 +181,10 @@ function Projects() {
                 <span>{crewActive ? "Dock crew" : "Crew swarm"}</span>
               </button>
             </div>
-          </motion.div>
+          </m.div>
 
           {/* Tech tag matrix */}
-          <motion.div
+          <m.div
             className="w-full bg-surface border border-outline-variant flex flex-col overflow-hidden"
             variants={cardVariants}
           >
@@ -200,9 +199,9 @@ function Projects() {
                 <span className="font-label-bold text-sm  tracking-wider text-on-surface">
                   Filter by Tech Stack {selectedTags.length > 0 && `(${selectedTags.length})`}
                 </span>
-                <motion.div animate={{ rotate: isFilterExpanded ? 180 : 0 }}>
+                <m.div animate={{ rotate: isFilterExpanded ? 180 : 0 }}>
                   <FaChevronDown className="text-outline" />
-                </motion.div>
+                </m.div>
               </button>
               {selectedTags.length > 0 && (
                 <button
@@ -218,7 +217,7 @@ function Projects() {
             
             <AnimatePresence initial={false}>
               {isFilterExpanded && (
-                <motion.div
+                <m.div
                   key="content"
                   initial="collapsed"
                   animate="open"
@@ -233,7 +232,7 @@ function Projects() {
                     {allTags.map((tag) => {
                       const isSelected = selectedTags.includes(tag);
                       return (
-                        <motion.button
+                        <m.button
                           key={tag}
                           onClick={() => toggleTag(tag)}
                           aria-pressed={isSelected}
@@ -245,20 +244,20 @@ function Projects() {
                           whileTap={{ scale: 0.96 }}
                         >
                           {tag}
-                        </motion.button>
+                        </m.button>
                       );
                     })}
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </m.div>
         </PageHeader>
 
         {/* Grid */}
         <AnimatePresence mode="popLayout">
           {filteredProjects.length > 0 ? (
-            <motion.div
+            <m.div
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 overflow-visible p-3 -m-3 content-visibility-auto"
               variants={containerVariants}
               initial="hidden"
@@ -273,27 +272,27 @@ function Projects() {
                   isHighlighted={highlightedId === project.id}
                 />
               ))}
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.div
+            <m.div
               className="bg-surface border-4 border-outline shadow-[8px_8px_0px_0px_var(--shadow-color)] p-12 text-center flex flex-col items-center gap-4 w-full"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              <motion.div
+              <m.div
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
               >
                 <FaSearch className="text-5xl text-on-surface" />
-              </motion.div>
+              </m.div>
               <h3 className="font-headline-md text-3xl  text-on-surface">No projects found</h3>
               <p className="font-body-md text-lg text-text-muted">Try adjusting your search terms or filters.</p>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
-        <motion.div
+        <m.div
           className="w-full border-4 border-outline bg-primary-container text-on-primary-container p-5 md:p-6 shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
           variants={cardVariants}
           initial="hidden"
@@ -308,8 +307,8 @@ function Projects() {
           >
             {PRIMARY_CTA.label}
           </MagneticLink>
-        </motion.div>
-      </motion.section>
+        </m.div>
+      </m.section>
 
       <CardBuildSwarm
         storageKey="projects"

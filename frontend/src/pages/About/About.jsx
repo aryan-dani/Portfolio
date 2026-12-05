@@ -1,6 +1,6 @@
 import { useState, useRef, memo, useCallback, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView, AnimatePresence } from "framer-motion";
+import { m, useInView, AnimatePresence } from "framer-motion";
 import {
   FaEnvelope,
   FaArrowRight,
@@ -60,7 +60,7 @@ function PhotoCarousel() {
         style={{ userSelect: "none" }}
       >
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
-          <motion.div
+          <m.div
             key={index}
             className="absolute inset-0"
             custom={direction}
@@ -79,7 +79,7 @@ function PhotoCarousel() {
               loading={index === 0 ? "eager" : "lazy"}
               fetchPriority={index === 0 ? "high" : undefined}
             />
-          </motion.div>
+          </m.div>
         </AnimatePresence>
 
         <button
@@ -128,12 +128,18 @@ function About() {
   const [resumeVersion, setResumeVersion] = useState("classic");
 
   const copyEmail = () => {
-    navigator.clipboard.writeText(aboutInfo.email);
-    showToast("Email copied to clipboard!", "success");
+    if (!navigator.clipboard?.writeText) {
+      showToast(`Email: ${aboutInfo.email}`, "info");
+      return;
+    }
+    navigator.clipboard
+      .writeText(aboutInfo.email)
+      .then(() => showToast("Email copied to clipboard!", "success"))
+      .catch(() => showToast(`Email: ${aboutInfo.email}`, "info"));
   };
 
   return (
-    <motion.section
+    <m.section
       ref={scopeRef}
       data-build-grid="about"
       className="flex flex-col gap-16 md:gap-20 w-full"
@@ -151,11 +157,11 @@ function About() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
         {/* Left: Photo + Bio */}
-        <motion.div className="flex flex-col gap-12" variants={itemVariants}>
+        <m.div className="flex flex-col gap-12" variants={itemVariants}>
           <div className="relative group" data-build-card="">
               <PhotoCarousel />
             {/* Name badge */}
-            <motion.div
+            <m.div
               data-build-part="title"
               className="absolute -top-6 -left-6 z-30 border-4 border-outline px-6 py-3 font-headline-md text-2xl  shadow-[4px_4px_0px_0px_var(--shadow-color)]"
               style={{ background: "var(--color-on-background)", color: "var(--color-background)" }}
@@ -164,11 +170,11 @@ function About() {
               transition={{ delay: 0.5, type: "spring", stiffness: 280, damping: 22 }}
             >
               {aboutInfo.name}
-            </motion.div>
+            </m.div>
           </div>
 
           {/* Bio */}
-          <motion.div
+          <m.div
             data-build-card=""
             className="bg-surface border-4 border-outline p-8 shadow-[8px_8px_0px_0px_var(--shadow-color)] mt-8"
             variants={itemVariants}
@@ -181,13 +187,13 @@ function About() {
                 <p key={i} className="leading-relaxed">{paragraph}</p>
               ))}
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
 
         {/* Right: Title + Highlights + CTA */}
-        <motion.div className="flex flex-col gap-12" variants={containerVariants}>
+        <m.div className="flex flex-col gap-12" variants={containerVariants}>
           {/* Title + social icons */}
-          <motion.div
+          <m.div
             data-build-card=""
             className="border-4 border-outline p-8 shadow-[8px_8px_0px_0px_var(--shadow-color)]"
             style={{ background: "var(--color-primary-container)", color: "var(--color-on-primary-container)" }}
@@ -198,7 +204,7 @@ function About() {
               {aboutInfo.tagline}
             </p>
             <div className="flex flex-wrap gap-4">
-              <motion.button
+              <m.button
                 type="button"
                 onClick={copyEmail}
                 className="bg-surface text-on-surface border-4 border-outline h-12 px-4 flex items-center justify-center gap-2 text-sm font-label-bold  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-y-1 hover:translate-x-1 hover:shadow-none hover:bg-primary-container hover:text-on-primary-container transition-all cursor-none"
@@ -207,11 +213,11 @@ function About() {
               >
                 <FaEnvelope />
                 Copy Email
-              </motion.button>
+              </m.button>
               {socialLinks.map((link) => {
                 const Icon = socialIconMap[link.name];
                 return Icon ? (
-                  <motion.a
+                  <m.a
                     key={link.name}
                     href={link.url}
                     target="_blank"
@@ -223,17 +229,17 @@ function About() {
                     whileTap={{ scale: 0.95 }}
                   >
                     <Icon />
-                  </motion.a>
+                  </m.a>
                 ) : null;
               })}
             </div>
-          </motion.div>
+          </m.div>
 
           {/* Highlights */}
           <div className="flex flex-col gap-6">
-            <motion.h2 className="font-headline-md text-3xl  text-on-surface" variants={itemVariants}>
+            <m.h2 className="font-headline-md text-3xl  text-on-surface" variants={itemVariants}>
               Why work with me
-            </motion.h2>
+            </m.h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch overflow-visible p-3 -m-3">
               {aboutInfo.highlights.map((highlight, index) => (
                 <HighlightCard key={index} highlight={highlight} index={index} />
@@ -242,7 +248,7 @@ function About() {
           </div>
 
           {/* CTA */}
-          <motion.div
+          <m.div
             data-build-card=""
             className="border-4 border-outline p-8 shadow-[8px_8px_0px_0px_var(--shadow-accent)] relative overflow-hidden m-3"
             style={{ background: "var(--color-on-background)", color: "var(--color-background)" }}
@@ -250,7 +256,7 @@ function About() {
             whileHover={{ x: -2, y: -2, boxShadow: "14px 14px 0px 0px var(--shadow-accent)" }}
           >
 
-            <h3 data-build-part="title" className="font-headline-md text-3xl  mb-4">Let&apos;s Connect</h3>
+            <h2 data-build-part="title" className="font-headline-md text-3xl  mb-4">Let&apos;s Connect</h2>
             <p data-build-part="blurb" className="font-body-md text-lg mb-3 opacity-70">
               {AVAILABILITY.label}. Open to client projects and thoughtful collaborations.
             </p>
@@ -276,14 +282,14 @@ function About() {
                 }}
               />
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       </div>
 
-      <motion.div className="flex flex-col gap-8" variants={itemVariants}>
+      <m.div className="flex flex-col gap-8" variants={itemVariants}>
         <GitHubTicker />
         <GitCareerTimeline />
-      </motion.div>
+      </m.div>
 
       <Suspense fallback={null}>
         <GitHubStats />
@@ -300,7 +306,7 @@ function About() {
       )}
 
       <CardBuildSwarm storageKey="about" scopeRef={scopeRef} enabled />
-    </motion.section>
+    </m.section>
   );
 }
 
@@ -311,7 +317,7 @@ function HighlightCard({ highlight, index }) {
   const inView = useInView(ref, { once: true, margin: "-40px" });
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       data-build-card=""
       className="bg-surface border-4 border-outline p-6 shadow-[6px_6px_0px_0px_var(--shadow-color)] flex flex-col h-full"
@@ -320,7 +326,7 @@ function HighlightCard({ highlight, index }) {
       transition={{ type: "spring", stiffness: 280, damping: 22, delay: index * 0.08 }}
       whileHover={{ y: -4, x: -4, boxShadow: "12px 12px 0px 0px var(--shadow-color)", transition: { type: "spring", stiffness: 400, damping: 20 } }}
     >
-      <motion.span
+      <m.span
         data-build-part="meta"
         className="text-4xl mb-4 block border-2 border-outline w-fit p-2 bg-surface-variant shadow-[2px_2px_0px_0px_var(--shadow-color)]"
         animate={inView ? { y: [0, -6, 0, -3, 0] } : {}}
@@ -328,14 +334,14 @@ function HighlightCard({ highlight, index }) {
         whileHover={{ y: [0, -5, 0, -3, 0], transition: { duration: 0.5 } }}
       >
         {highlight.icon}
-      </motion.span>
-      <h4 data-build-part="title" className="font-headline-md text-xl  mb-2 text-on-surface">
+      </m.span>
+      <h3 data-build-part="title" className="font-headline-md text-xl  mb-2 text-on-surface">
         {highlight.title}
-      </h4>
+      </h3>
       <p data-build-part="blurb" className="font-body-md text-base text-on-surface-variant">
         {highlight.description}
       </p>
-    </motion.div>
+    </m.div>
   );
 }
 

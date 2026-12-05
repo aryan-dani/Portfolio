@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { FaArrowLeft, FaArrowRight, FaExternalLinkAlt, FaRedo, FaTimes } from "react-icons/fa";
 import { useModalLock } from "../../hooks/useModalLock";
 import { OPEN_SITE_EVENT } from "../../utils/siteBrowser";
@@ -88,7 +88,7 @@ export default function SiteBrowser() {
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-stretch justify-center p-2 sm:p-3">
-      <motion.button
+      <m.button
         type="button"
         aria-label="Close site browser"
         className="absolute inset-0 cursor-none border-0 bg-black/55"
@@ -96,7 +96,7 @@ export default function SiteBrowser() {
         animate={{ opacity: 1 }}
         onClick={close}
       />
-      <motion.section
+      <m.section
         role="dialog"
         aria-modal="true"
         aria-label={session.title ? `${session.title} preview` : "Site preview"}
@@ -202,7 +202,7 @@ export default function SiteBrowser() {
             />
           ) : null}
         </div>
-      </motion.section>
+      </m.section>
       <style>{`
         @keyframes site-browser-scan {
           0% { transform: translateX(-120%); }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { FaVolumeMute, FaVolumeUp, FaForward } from "react-icons/fa";
 import { getAssetPath } from "../../utils/paths";
 import { readStorage, writeStorage, removeStorage } from "../../utils/storage";
@@ -323,7 +323,7 @@ const PageLoader = memo(function PageLoader() {
   return (
     <AnimatePresence>
       {isLoading && (
-        <motion.div
+        <m.div
           className={`page-loader ${phase === PHASES.EXIT ? "page-loader--exit" : ""}`}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.35, ease: "easeInOut" } }}
@@ -340,7 +340,7 @@ const PageLoader = memo(function PageLoader() {
           <AnimatePresence mode="wait">
             {/* STAGE 1: FULLSCREEN UNMUTED 16:9 MATCH-CUT VIDEO - not mounted when reduced motion */}
             {showVideoStage && (
-              <motion.div
+              <m.div
                 key="video-fullscreen-stage"
                 className="page-loader__video-stage fixed inset-0 z-30 w-full h-full flex items-center justify-center overflow-hidden"
                 onPointerDown={handleVideoInteraction}
@@ -367,7 +367,7 @@ const PageLoader = memo(function PageLoader() {
                 </div>
 
                 {/* Minimal Fullscreen Floating Controls */}
-                <motion.div
+                <m.div
                   className="page-loader__controls absolute top-4 right-4 z-40 flex items-center gap-2"
                   initial={{ opacity: 0, y: -12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -405,7 +405,7 @@ const PageLoader = memo(function PageLoader() {
                     <span>Enter site</span>
                     <FaForward className="text-[10px]" />
                   </button>
-                </motion.div>
+                </m.div>
 
                 {/* Corner Video HUD Badges */}
                 {/* Bottom Scrub Progress Line */}
@@ -415,12 +415,12 @@ const PageLoader = memo(function PageLoader() {
                     style={{ transform: `scaleX(${videoProgress / 100})` }}
                   />
                 </div>
-              </motion.div>
+              </m.div>
             )}
 
             {/* STAGE 2: ORIGINAL TERMINAL BIOS BOOT WITH THEME BACKGROUND */}
             {phase === PHASES.TERMINAL && (
-              <motion.div
+              <m.div
                 key="terminal-stage"
                 className="w-full h-full flex items-center justify-center relative z-10 p-4"
                 initial={{ opacity: 0, scale: 0.94, y: 16 }}
@@ -447,76 +447,76 @@ const PageLoader = memo(function PageLoader() {
                   {/* Console Output */}
                   <div className="nb-loader__body text-left min-h-55">
                     {terminalStep >= 1 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line nb-loader__line--command"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, ease: "easeOut" }}
                       >
                         &gt; INITIALIZING SYSTEM BOOT SEQUENCE...
-                      </motion.div>
+                      </m.div>
                     )}
 
                     {terminalStep >= 1 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line text-xs opacity-75 ml-4"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, delay: 0.04, ease: "easeOut" }}
                       >
                         ↳ SYSTEM MEMORY CHECK: {memSize}MB / 1024MB OK
-                      </motion.div>
+                      </m.div>
                     )}
 
                     {terminalStep >= 2 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line nb-loader__line--success"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, ease: "easeOut" }}
                       >
                         ✔ HYDRATING CORE COMPONENT REGISTRY... DONE
-                      </motion.div>
+                      </m.div>
                     )}
                     {terminalStep >= 2 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line text-xs opacity-75 ml-4"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, delay: 0.04, ease: "easeOut" }}
                       >
                         ↳ [React v18.2.0, Framer Motion v11.0.0, Tailwind v4.0.0]
-                      </motion.div>
+                      </m.div>
                     )}
                     {terminalStep >= 3 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line nb-loader__line--success"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, ease: "easeOut" }}
                       >
                         ✔ SPINNING UP DATA LAYERS & PLAYGROUND SANDBOX... DONE
-                      </motion.div>
+                      </m.div>
                     )}
                     {terminalStep >= 4 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line nb-loader__line--success"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.18, ease: "easeOut" }}
                       >
                         ✔ SPARKING NEURAL HANDSHAKE ACCELERATORS... DONE
-                      </motion.div>
+                      </m.div>
                     )}
                     {terminalStep >= 5 && (
-                      <motion.div
+                      <m.div
                         className="nb-loader__line nb-loader__line--final w-full text-yellow-300 font-bold"
                         initial={{ opacity: 0, scale: 0.96, y: 6 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         transition={{ type: "spring", stiffness: 350, damping: 25 }}
                       >
                         [ SYSTEM ONLINE ] Boot sequence successful. Redirecting to portfolio...
-                      </motion.div>
+                      </m.div>
                     )}
                     {terminalStep < 5 && <span className="nb-loader__cursor" />}
                   </div>
@@ -541,7 +541,7 @@ const PageLoader = memo(function PageLoader() {
                 >
                   Skip
                 </button>
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
 
@@ -551,7 +551,7 @@ const PageLoader = memo(function PageLoader() {
               {Array.from({ length: 6 }).map((_, index) => {
                 const isEven = index % 2 === 0;
                 return (
-                  <motion.div
+                  <m.div
                     key={index}
                     className="page-loader__shutter"
                     style={{
@@ -573,14 +573,14 @@ const PageLoader = memo(function PageLoader() {
 
           {/* Global progress tracker */}
           <div className="page-loader__global-progress">
-            <motion.div
+            <m.div
               className="page-loader__global-progress-fill w-full origin-left"
               style={{ willChange: "transform" }}
               animate={{ scaleX: globalProgress / 100 }}
               transition={{ duration: 0.2 }}
             />
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

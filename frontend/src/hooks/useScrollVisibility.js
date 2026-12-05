@@ -18,6 +18,8 @@ export function useScrollVisibility({
   const tickingRef = useRef(false);
   const visibleRef = useRef(true);
   const scrolledRef = useRef(false);
+  const onBottomProximityRef = useRef(onBottomProximity);
+  onBottomProximityRef.current = onBottomProximity;
 
   const reveal = useCallback(() => {
     if (visibleRef.current) return;
@@ -38,7 +40,10 @@ export function useScrollVisibility({
       setIsScrolled(next);
     };
 
+    let scrollRaf = 0;
+
     const update = () => {
+      scrollRaf = 0;
       const currentY = getPortfolioScrollY();
       const previousY = lastYRef.current;
       const delta = currentY - previousY;
@@ -47,6 +52,7 @@ export function useScrollVisibility({
 
       if (currentY <= topThreshold) {
         setVisible(true);
+        lastYRef.current = currentY;
       } else if (Math.abs(delta) >= deltaThreshold) {
         // Mid-page: hide on scroll-down only - never auto-reveal on scroll-up.
         if (delta > 0) setVisible(false);
@@ -59,7 +65,7 @@ export function useScrollVisibility({
     const onScroll = () => {
       if (tickingRef.current) return;
       tickingRef.current = true;
-      requestAnimationFrame(update);
+      scrollRaf = requestAnimationFrame(update);
     };
 
     let mouseMoveRaf = 0;
@@ -70,7 +76,7 @@ export function useScrollVisibility({
         mouseMoveRaf = 0;
         if (window.innerHeight - event.clientY <= bottomProximity) {
           setVisible(true);
-          onBottomProximity?.();
+          onBottomProximityRef.current?.();
         }
       });
     };
@@ -86,9 +92,10 @@ export function useScrollVisibility({
       if (revealOnBottomProximity) {
         window.removeEventListener("pointermove", onMouseMove);
       }
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       if (mouseMoveRaf) cancelAnimationFrame(mouseMoveRaf);
     };
-  }, [bottomProximity, deltaThreshold, onBottomProximity, revealOnBottomProximity, topThreshold]);
+  }, [bottomProximity, deltaThreshold, revealOnBottomProximity, topThreshold]);
 
   return { isVisible, isScrolled, reveal };
 }

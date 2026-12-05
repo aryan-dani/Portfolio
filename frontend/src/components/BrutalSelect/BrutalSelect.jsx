@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { FaChevronDown } from "react-icons/fa";
 
 /**
@@ -19,6 +19,8 @@ export default function BrutalSelect({
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const listRef = useRef(null);
   const listId = useId();
   const labelId = useId();
 
@@ -60,19 +62,25 @@ export default function BrutalSelect({
   const onTriggerKeyDown = (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      setOpen((prev) => !prev);
+      setOpen((prev) => {
+        const next = !prev;
+        if (next) requestAnimationFrame(() => listRef.current?.focus());
+        return next;
+      });
       return;
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
       setHighlight(0);
+      requestAnimationFrame(() => listRef.current?.focus());
       return;
     }
     if (event.key === "ArrowUp") {
       event.preventDefault();
       setOpen(true);
       setHighlight(items.length - 1);
+      requestAnimationFrame(() => listRef.current?.focus());
     }
   };
 
@@ -90,12 +98,13 @@ export default function BrutalSelect({
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       if (highlight >= 0) commit(items[highlight]);
+      requestAnimationFrame(() => triggerRef.current?.focus());
       return;
     }
     if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
-      event.currentTarget.blur();
+      requestAnimationFrame(() => triggerRef.current?.focus());
     }
   };
 
@@ -108,6 +117,7 @@ export default function BrutalSelect({
       )}
       <div className="relative">
         <button
+          ref={triggerRef}
           type="button"
           id={id}
           aria-haspopup="listbox"
@@ -119,18 +129,20 @@ export default function BrutalSelect({
           className="w-full border-4 border-outline p-3 md:p-4 font-body-md text-base md:text-lg shadow-[2px_2px_0px_0px_var(--shadow-color)] hover:shadow-[6px_6px_0px_0px_var(--shadow-color)] focus:outline-none focus:shadow-[6px_6px_0px_0px_var(--shadow-color)] transition-all duration-200 cursor-none flex justify-between items-center gap-3 bg-surface-variant text-on-surface text-left"
         >
           <span className={value ? "opacity-100" : "opacity-60"}>{display}</span>
-          <motion.span animate={{ y: open ? -2 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 24 }}>
+          <m.span animate={{ y: open ? -2 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 24 }}>
             <FaChevronDown className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
-          </motion.span>
+          </m.span>
         </button>
 
         <AnimatePresence>
           {open && (
-            <motion.ul
+            <m.ul
+              ref={listRef}
               id={listId}
               role="listbox"
               tabIndex={-1}
               aria-labelledby={label ? labelId : undefined}
+              aria-activedescendant={highlight >= 0 ? `${listId}-opt-${highlight}` : undefined}
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -145,9 +157,10 @@ export default function BrutalSelect({
                 return (
                   <li
                     key={`${name}-${item || "empty"}`}
+                    id={`${listId}-opt-${index}`}
                     role="option"
                     aria-selected={selected}
-                    tabIndex={0}
+                    tabIndex={-1}
                     onMouseEnter={() => setHighlight(index)}
                     onClick={() => commit(item)}
                     onKeyDown={(event) => {
@@ -166,7 +179,7 @@ export default function BrutalSelect({
                   </li>
                 );
               })}
-            </motion.ul>
+            </m.ul>
           )}
         </AnimatePresence>
       </div>

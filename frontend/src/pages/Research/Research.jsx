@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, memo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import { m, AnimatePresence, useInView } from "framer-motion";
 import {
   FaFileDownload,
   FaExternalLinkAlt,
@@ -84,7 +84,7 @@ function Research() {
   };
 
   return (
-    <motion.section
+    <m.section
       ref={gridRef}
       data-build-grid="research"
       className="flex flex-col gap-8 w-full pb-16"
@@ -99,7 +99,7 @@ function Research() {
         description="Papers and technical write-ups. Pick a card to expand abstract, metrics, authors, and the full PDF."
       />
 
-      <motion.div
+      <m.div
         layout
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 overflow-visible p-3 -m-3"
         variants={containerVariants}
@@ -113,7 +113,7 @@ function Research() {
             onSelect={() => selectPaper(paper.id)}
           />
         ))}
-      </motion.div>
+      </m.div>
 
       <CardBuildSwarm
         storageKey="research"
@@ -132,7 +132,7 @@ function Research() {
           )}
         </AnimatePresence>
       </div>
-    </motion.section>
+    </m.section>
   );
 }
 
@@ -141,7 +141,7 @@ const ResearchCard = memo(function ResearchCard({ paper, index, isSelected, onSe
   const inView = useInView(ref, { once: true, margin: "-60px" });
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       layout
       variants={cardVariants}
@@ -150,7 +150,7 @@ const ResearchCard = memo(function ResearchCard({ paper, index, isSelected, onSe
       transition={{ type: "spring", stiffness: 260, damping: 22, delay: (index % 3) * 0.05 }}
       className="w-full h-full"
     >
-      <motion.article
+      <m.article
         data-build-card
         role="button"
         tabIndex={0}
@@ -227,12 +227,12 @@ const ResearchCard = memo(function ResearchCard({ paper, index, isSelected, onSe
         </div>
 
         <div className="p-6 md:p-7 flex flex-col grow gap-4">
-          <h3
+          <h2
             data-build-part="title"
             className="font-headline-md text-xl md:text-2xl text-on-surface  leading-tight"
           >
             {paper.title}
-          </h3>
+          </h2>
           <p
             data-build-part="blurb"
             className="font-body-md text-sm text-text-muted grow"
@@ -264,8 +264,8 @@ const ResearchCard = memo(function ResearchCard({ paper, index, isSelected, onSe
             </div>
           </div>
         </div>
-      </motion.article>
-    </motion.div>
+      </m.article>
+    </m.div>
   );
 });
 
@@ -274,7 +274,7 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
   const [viewerReady, setViewerReady] = useState(true);
 
   return (
-    <motion.div
+    <m.div
       className="flex flex-col gap-6 border-4 border-outline bg-surface p-4 md:p-8 shadow-[8px_8px_0_0_var(--shadow-color)]"
       variants={detailVariants}
       initial="hidden"
@@ -282,7 +282,7 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
       exit="exit"
       layout
     >
-      <motion.div
+      <m.div
         className="flex flex-col md:flex-row md:items-start justify-between gap-4"
         variants={detailItem}
       >
@@ -313,9 +313,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
         >
           <FaTimes aria-hidden="true" />
         </button>
-      </motion.div>
+      </m.div>
 
-      <motion.div className="flex flex-wrap gap-3" variants={detailItem}>
+      <m.div className="flex flex-wrap gap-3" variants={detailItem}>
         <a
           href={pdfSrc}
           download={paper.pdfFileName || "research-paper.pdf"}
@@ -364,9 +364,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
             <FaArrowRight aria-hidden="true" />
           </Link>
         )}
-      </motion.div>
+      </m.div>
 
-      <motion.div
+      <m.div
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         variants={detailItem}
       >
@@ -386,9 +386,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
             </span>
           </div>
         ))}
-      </motion.div>
+      </m.div>
 
-      <motion.div
+      <m.div
         className="border-4 border-outline bg-hatch p-6 md:p-8 shadow-[6px_6px_0_0_var(--shadow-color)]"
         variants={detailItem}
       >
@@ -398,9 +398,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
         <p className="font-body-lg text-base md:text-lg text-on-surface max-w-4xl leading-relaxed bg-surface border-4 border-outline p-4 md:p-5 shadow-[4px_4px_0_0_var(--shadow-color)]">
           {paper.abstract}
         </p>
-      </motion.div>
+      </m.div>
 
-      <motion.div className="flex flex-col gap-4" variants={detailItem}>
+      <m.div className="flex flex-col gap-4" variants={detailItem}>
         <h3 className="font-headline-md text-2xl  text-on-surface">
           Authors
         </h3>
@@ -425,9 +425,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
             </li>
           ))}
         </ul>
-      </motion.div>
+      </m.div>
 
-      <motion.div className="grid grid-cols-1 md:grid-cols-2 gap-4" variants={detailItem}>
+      <m.div className="grid grid-cols-1 md:grid-cols-2 gap-4" variants={detailItem}>
         {paper.sections.map((section) => (
           <div
             key={section.title}
@@ -441,9 +441,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
             </p>
           </div>
         ))}
-      </motion.div>
+      </m.div>
 
-      <motion.div className="flex flex-wrap gap-2" variants={detailItem}>
+      <m.div className="flex flex-wrap gap-2" variants={detailItem}>
         {paper.keywords.map((kw) => (
           <span
             key={kw}
@@ -452,9 +452,9 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
             {kw}
           </span>
         ))}
-      </motion.div>
+      </m.div>
 
-      <motion.div
+      <m.div
         className="border-4 border-outline bg-surface shadow-[8px_8px_0_0_var(--shadow-color)] overflow-hidden"
         variants={detailItem}
       >
@@ -488,8 +488,8 @@ const PaperDetail = memo(function PaperDetail({ paper, onClose }) {
             instead.
           </div>
         )}
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 });
 

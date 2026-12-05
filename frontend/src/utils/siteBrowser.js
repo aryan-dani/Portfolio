@@ -32,7 +32,13 @@ export function isProjectPreviewUrl(url) {
 
 export function openSiteBrowser({ url, title = "" }) {
   if (!url || typeof window === "undefined") return;
-  window.dispatchEvent(
-    new CustomEvent(OPEN_SITE_EVENT, { detail: { url, title } }),
-  );
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
+    window.dispatchEvent(
+      new CustomEvent(OPEN_SITE_EVENT, { detail: { url: parsed.toString(), title } }),
+    );
+  } catch {
+    /* ignore malformed url */
+  }
 }

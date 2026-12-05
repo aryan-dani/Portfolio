@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence, useAnimationControls } from "framer-motion";
+import { m, AnimatePresence, useAnimationControls } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAchievements } from "../../context/AchievementContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -74,7 +74,7 @@ function clampPanelSize(w, h) {
 /** Welcome / pet bubble above the dog. Offset to left-12 so it never covers the availability chip. */
 function RouteBubble({ text }) {
   return (
-    <motion.div
+    <m.div
       className="absolute bottom-full left-0 mb-3.5 w-[min(264px,calc(100vw-4rem))] border-2 border-outline bg-surface px-3.5 py-2.5 shadow-[5px_5px_0_var(--shadow-color)] z-20 pointer-events-none"
       initial={{ opacity: 0, y: 8, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -86,7 +86,7 @@ function RouteBubble({ text }) {
         className="absolute -bottom-[7px] left-[26px] h-3 w-3 rotate-45 border-r-2 border-b-2 border-outline bg-surface"
         aria-hidden="true"
       />
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -610,7 +610,7 @@ const ChatWidget = memo(function ChatWidget() {
     <>
       <div className="fixed left-7 bottom-4 z-[68] hidden md:block pointer-events-none">
         <div className="relative flex flex-col items-start">
-          <motion.div
+          <m.div
             ref={widgetRef}
             className="relative flex flex-col items-start pointer-events-auto"
             onMouseEnter={handleWidgetEnter}
@@ -618,7 +618,7 @@ const ChatWidget = memo(function ChatWidget() {
           >
             <AnimatePresence>
               {chatOpen && !isFullscreen && (
-                <motion.div
+                <m.div
                   id="kuro-chat-panel"
                   className="relative z-20 mb-3 flex flex-col border-4 border-outline bg-surface shadow-[10px_10px_0_var(--shadow-color)] overflow-hidden"
                   style={{
@@ -635,7 +635,7 @@ const ChatWidget = memo(function ChatWidget() {
                   aria-label="Kuro chat"
                 >
                   {panel}
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
 
@@ -673,12 +673,12 @@ const ChatWidget = memo(function ChatWidget() {
                 }
               >
                 <KuroTail wagging={wagging} flick={tailFlick} animated={motionPolicy !== "reduced"} robot={crtMode} />
-                <motion.div
+                <m.div
                   animate={{ rotate: typing && motionPolicy !== "reduced" ? -7 : 0 }}
                   transition={{ type: "spring", stiffness: 300, damping: 18 }}
                   style={{ transformOrigin: "50% 92%" }}
                 >
-                  <motion.div animate={bounce} style={{ transformOrigin: "50% 100%" }}>
+                  <m.div animate={bounce} style={{ transformOrigin: "50% 100%" }}>
                     <KuroFace
                       pupilsRef={pupilsRef}
                       mood={mood}
@@ -688,11 +688,11 @@ const ChatWidget = memo(function ChatWidget() {
                       size={68}
                       swarmPhase={swarmPhase}
                     />
-                  </motion.div>
-                </motion.div>
+                  </m.div>
+                </m.div>
               </button>
             </div>
-          </motion.div>
+          </m.div>
 
           <div
             className="absolute bottom-0 left-0 z-30 pointer-events-none"
@@ -711,7 +711,7 @@ const ChatWidget = memo(function ChatWidget() {
 
       <AnimatePresence>
         {isFullscreen && chatOpen && (
-          <motion.div
+          <m.div
             className="fixed inset-0 z-[90] hidden md:flex items-center justify-center p-4 sm:p-6 pointer-events-auto"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -723,7 +723,7 @@ const ChatWidget = memo(function ChatWidget() {
               aria-label="Exit fullscreen chat"
               onClick={() => setIsFullscreen(false)}
             />
-            <motion.div
+            <m.div
               className="relative z-10 flex flex-col w-[min(920px,calc(100vw-2rem))] h-[min(860px,calc(100vh-3rem))] border-4 border-outline bg-surface shadow-[12px_12px_0_var(--shadow-color)] overflow-hidden"
               initial={motionProps.initial}
               animate={motionProps.animate}
@@ -736,8 +736,8 @@ const ChatWidget = memo(function ChatWidget() {
               onClick={(event) => event.stopPropagation()}
             >
               {panel}
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </>,

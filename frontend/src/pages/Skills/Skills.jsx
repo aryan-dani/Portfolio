@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence, useInView } from "framer-motion";
-import { FaSearch, FaTimes, FaExternalLinkAlt, FaArrowRight, FaServer } from "react-icons/fa";
+import { m, AnimatePresence, useInView } from "framer-motion";
 import {
+  FaSearch, FaTimes, FaExternalLinkAlt, FaArrowRight, FaServer, FaEye,
   FaHtml5, FaCss3Alt, FaSass, FaJs, FaReact, FaAngular,
   FaNodeJs, FaPython, FaChartLine, FaBrain, FaRobot, FaGitAlt,
 } from "react-icons/fa";
@@ -28,7 +28,7 @@ import CardBuildSwarm from "../../components/CardBuildSwarm/CardBuildSwarm";
 const iconMap = {
   FaHtml5, FaCss3Alt, FaSass, FaJs, FaReact, FaAngular,
   FaNodeJs, FaPython, FaServer, FaChartLine, FaBrain, FaRobot,
-  FaEye: FaServer, FaGitAlt,
+  FaEye, FaGitAlt,
   SiTypescript, SiExpress, SiMongodb, SiTensorflow, SiPytorch,
   SiScikitlearn, SiNextdotjs, SiTailwindcss, SiFastapi, SiFlask,
   SiSupabase, SiOpencv, SiDocker, SiVite, SiFirebase, SiVercel,
@@ -74,15 +74,15 @@ const SKILL_LEVELS_OVERVIEW = getSkillCategoryAverages();
 
 // ── Animated progress bar ─────────────────────────────────────
 
-function AnimatedBar({ level, delay = 0 }) {
+function AnimatedBar({ level, delay = 0, color = "var(--color-on-background)" }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
 
   return (
     <div ref={ref} className="h-6 md:h-8 w-full border-4 border-outline bg-surface overflow-hidden">
-      <motion.div
+      <m.div
         className="h-full w-full progress-bar-fill relative origin-left"
-        style={{ background: "var(--color-on-background)", willChange: "transform" }}
+        style={{ background: color, willChange: "transform" }}
         initial={{ scaleX: 0 }}
         animate={inView ? { scaleX: level / 100 } : {}}
         transition={{ duration: 1.1, ease: [0.25, 0.46, 0.45, 0.94], delay }}
@@ -93,9 +93,19 @@ function AnimatedBar({ level, delay = 0 }) {
 
 // ── Skills page ───────────────────────────────────────────────
 
+const SKILL_PARAM_ALIASES = {
+  "machine learning": "scikit-learn",
+  research: "llms",
+  "applied ai": "agentic",
+  "yolo v11": "pytorch",
+  "convolutional neural networks": "deep-learning",
+  "vision language models": "computer-vision",
+  "hmis framework": "rest-api",
+};
+
 function Skills() {
   usePageSEO();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [searchTerm,    setSearchTerm]    = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedSkill,  setSelectedSkill]  = useState(null);
@@ -107,20 +117,24 @@ function Skills() {
   useEffect(() => {
     const skillParam = searchParams.get("skill");
     if (skillParam) {
-      let skill = getSkillById(skillParam);
+      const paramLower = skillParam.trim().toLowerCase();
+      const aliasId = SKILL_PARAM_ALIASES[paramLower];
+      let skill = getSkillById(aliasId || skillParam);
       if (!skill) {
-        // Try fuzzy matching by name
-        const allSkills = Object.values(skills).flat();
-        const paramLower = skillParam.toLowerCase();
-        skill = allSkills.find(s => s.name.toLowerCase() === paramLower) || 
-                allSkills.find(s => s.name.toLowerCase().includes(paramLower) || paramLower.includes(s.name.toLowerCase()));
+        const allSkills = getAllSkills();
+        skill =
+          allSkills.find((s) => s.name.toLowerCase() === paramLower) ||
+          allSkills.find(
+            (s) =>
+              s.name.toLowerCase().includes(paramLower) ||
+              paramLower.includes(s.name.toLowerCase()),
+          );
       }
-      if (skill) { 
-        setSelectedSkill(skill); 
-        setSearchParams({}, { replace: true }); 
+      if (skill) {
+        setSelectedSkill(skill);
       }
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams]);
 
   // Modal scroll-lock + Escape key dismiss (shared hook)
   useModalLock(!!selectedSkill, () => setSelectedSkill(null));
@@ -183,7 +197,7 @@ function Skills() {
 
   return (
     <>
-      <motion.div
+      <m.div
         ref={scopeRef}
         data-build-grid="skills"
         className="flex flex-col gap-8 md:gap-10"
@@ -199,15 +213,15 @@ function Skills() {
           className="!gap-5 !pb-6 !mb-0 !mt-0"
         >
           {/* Stats Bar */}
-          <motion.div className="grid w-full grid-cols-2 md:grid-cols-4 gap-4" variants={cardVariants}>
+          <m.div className="grid w-full grid-cols-2 md:grid-cols-4 gap-4" variants={cardVariants}>
             <StatCard value={totalSkills} label="Total Skills"  bg="var(--color-primary-container)" text="var(--color-on-primary-container)" shadow="var(--shadow-color)" />
             <StatCard value={Object.keys(skills).length} label="Categories"  bg="var(--color-surface)" text="var(--color-on-surface)" shadow="var(--shadow-color)" />
             <StatCard value={avgLevel}    label="Avg Level %"   bg="var(--color-on-background)" text="var(--color-background)" shadow="var(--shadow-accent)" />
             <StatCard value={expertCount} label="Expert Level"  bg="var(--color-secondary)" text="var(--color-on-secondary)" shadow="var(--shadow-color)" />
-          </motion.div>
+          </m.div>
 
           {/* Controls */}
-          <motion.div className="flex w-full flex-col gap-4 bg-background border-4 border-outline p-4 md:p-5 shadow-[4px_4px_0px_0px_var(--shadow-color)]" variants={cardVariants}>
+          <m.div className="flex w-full flex-col gap-4 bg-background border-4 border-outline p-4 md:p-5 shadow-[4px_4px_0px_0px_var(--shadow-color)]" variants={cardVariants}>
             <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between w-full">
               <div className="flex items-center bg-surface border-4 border-outline p-2 w-full md:flex-1 min-w-0 shadow-[4px_4px_0px_0px_var(--shadow-color)] focus-within:shadow-[4px_4px_0px_0px_var(--shadow-accent)] transition-all">
                 <FaSearch className="text-xl ml-2 mr-3 text-on-surface" />
@@ -284,13 +298,13 @@ function Skills() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         </PageHeader>
 
         {/* Skill content */}
         <AnimatePresence mode="wait">
           {viewMode === VIEW_MODES.GRAPH ? (
-            <motion.div key="graph" variants={containerVariants} initial="hidden" animate="visible">
+            <m.div key="graph" variants={containerVariants} initial="hidden" animate="visible">
               {flatSkills.length > 0 ? (
                 <SkillsGraph
                   skills={flatSkills}
@@ -301,17 +315,17 @@ function Skills() {
               ) : (
                 <EmptyState />
               )}
-            </motion.div>
+            </m.div>
           ) : viewMode === VIEW_MODES.LIST ? (
-            <motion.div key="list" className="flex flex-col gap-4 overflow-visible p-3 -m-3" variants={containerVariants} initial="hidden" animate="visible">
+            <m.div key="list" className="flex flex-col gap-4 overflow-visible p-3 -m-3" variants={containerVariants} initial="hidden" animate="visible">
               {flatSkills.length > 0
                 ? flatSkills.map((skill) => (
                     <SkillListItem key={skill.id} skill={skill} icon={getIcon(skill.icon)} onClick={() => setSelectedSkill(skill)} />
                   ))
                 : <EmptyState />}
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.div
+            <m.div
               key="grid"
               ref={gridRef}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 overflow-visible p-2 -m-2 content-visibility-auto"
@@ -324,7 +338,7 @@ function Skills() {
                     <SkillGridCard key={skill.id} skill={skill} icon={getIcon(skill.icon)} onClick={() => setSelectedSkill(skill)} />
                   ))
                 : <EmptyState />}
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
@@ -337,7 +351,7 @@ function Skills() {
         )}
 
         {/* Skill Levels Overview */}
-        <motion.section
+        <m.section
           className="bg-surface border-4 border-outline p-8 md:p-10 shadow-[8px_8px_0px_0px_var(--shadow-color)]"
           variants={cardVariants}
         >
@@ -358,8 +372,8 @@ function Skills() {
               );
             })}
           </div>
-        </motion.section>
-      </motion.div>
+        </m.section>
+      </m.div>
 
       {/* Skill modal */}
       <AnimatePresence>
@@ -384,7 +398,7 @@ function SkillListItem({ skill, icon, onClick }) {
   const inView = useInView(ref, { once: true, margin: "-40px" });
 
   return (
-    <motion.button
+    <m.button
       ref={ref}
       className="w-full text-left bg-surface border-2 border-outline p-3 md:p-4 shadow-[4px_4px_0px_0px_var(--shadow-color)] cursor-none group"
       initial={{ opacity: 0, x: -20 }}
@@ -395,23 +409,23 @@ function SkillListItem({ skill, icon, onClick }) {
     >
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-3 w-48 md:w-56 shrink-0">
-          <motion.div
+          <m.div
             className="text-xl p-2 border-2 border-outline shrink-0"
             style={{ background: "var(--color-on-background)", color: "var(--color-background)" }}
             whileHover={{ scale: 1.15, y: -3, boxShadow: "0 0 12px var(--color-on-background)" }}
             transition={hoverSpring}
           >
             {icon}
-          </motion.div>
+          </m.div>
           <div className="min-w-0">
-            <h3 className="font-headline-md text-base md:text-lg  truncate text-on-surface">{skill.name}</h3>
+            <h2 className="font-headline-md text-base md:text-lg  truncate text-on-surface">{skill.name}</h2>
             <span className="font-label-bold text-[10px]  text-secondary">{skill.category}</span>
           </div>
         </div>
 
         <div className="hidden sm:flex flex-1 items-center gap-4">
           <div className="flex-1 h-3 border-2 border-outline bg-surface overflow-hidden">
-            <motion.div
+            <m.div
               className="h-full w-full progress-bar-fill origin-left"
               style={{ background: "var(--color-on-background)", willChange: "transform" }}
               initial={{ scaleX: 0 }}
@@ -433,7 +447,7 @@ function SkillListItem({ skill, icon, onClick }) {
           View
         </span>
       </div>
-    </motion.button>
+    </m.button>
   );
 }
 
@@ -444,7 +458,7 @@ function SkillGridCard({ skill, icon, onClick }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
   return (
-    <motion.button
+    <m.button
       ref={ref}
       data-build-card
       className="w-full text-left bg-surface border-2 border-outline p-4 shadow-[4px_4px_0px_0px_var(--shadow-color)] cursor-none group flex flex-col gap-3"
@@ -456,14 +470,14 @@ function SkillGridCard({ skill, icon, onClick }) {
     >
       <div data-build-part="media" className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <motion.div
+          <m.div
             className="text-xl p-2 border-2 border-outline"
             style={{ background: "var(--color-on-background)", color: "var(--color-background)" }}
             whileHover={{ scale: 1.15, boxShadow: "0 0 12px var(--color-on-background)" }}
             transition={hoverSpring}
           >
             {icon}
-          </motion.div>
+          </m.div>
           <span className="font-label-bold text-[10px]  text-secondary">{skill.category}</span>
         </div>
         <div
@@ -474,12 +488,12 @@ function SkillGridCard({ skill, icon, onClick }) {
         </div>
       </div>
 
-      <h3
+      <h2
         data-build-part="title"
         className="font-headline-md text-base md:text-lg  text-on-surface"
       >
         {skill.name}
-      </h3>
+      </h2>
 
       <p
         data-build-part="blurb"
@@ -492,7 +506,7 @@ function SkillGridCard({ skill, icon, onClick }) {
       <div data-build-part="meta" className="flex flex-col gap-3 mt-auto">
         <div className="flex items-center gap-3">
           <div className="flex-1 h-3 border-2 border-outline bg-surface overflow-hidden">
-            <motion.div
+            <m.div
               className="h-full w-full progress-bar-fill origin-left"
               style={{ background: "var(--color-on-background)", willChange: "transform" }}
               initial={{ scaleX: 0 }}
@@ -506,7 +520,7 @@ function SkillGridCard({ skill, icon, onClick }) {
           <FaExternalLinkAlt className="text-[10px]" /> Click for details
         </div>
       </div>
-    </motion.button>
+    </m.button>
   );
 }
 
@@ -515,10 +529,10 @@ function SkillGridCard({ skill, icon, onClick }) {
 function EmptyState() {
   return (
     <div className="col-span-full bg-surface border-2 border-outline p-6 shadow-[4px_4px_0px_0px_var(--shadow-color)] text-center">
-      <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
+      <m.div animate={{ y: [0, -8, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
         <FaSearch className="text-3xl mx-auto mb-3 text-on-surface" />
-      </motion.div>
-      <h3 className="font-headline-md text-xl  text-on-surface">No skills found</h3>
+      </m.div>
+      <h2 className="font-headline-md text-xl  text-on-surface">No skills found</h2>
       <p className="font-body-md text-sm mt-2 text-text-muted">Try a different search term or category.</p>
     </div>
   );
@@ -532,7 +546,7 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
 
   return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
-      <motion.div
+      <m.div
         className="absolute inset-0 backdrop-blur-sm"
         style={{ background: "color-mix(in srgb, var(--color-background) 75%, transparent)" }}
         initial={{ opacity: 0 }}
@@ -540,7 +554,7 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
         exit={{ opacity: 0 }}
         onClick={onClose}
       />
-      <motion.div
+      <m.div
         className="bg-surface border-4 border-outline shadow-[12px_12px_0px_0px_var(--shadow-color)] max-w-2xl w-full p-6 md:p-8 relative z-10 flex flex-col gap-6 max-h-[90vh] overflow-y-auto overscroll-contain"
         data-lenis-prevent
         role="dialog"
@@ -561,7 +575,7 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
 
         {/* Icon + Name */}
         <div className="flex items-center gap-5 border-b-2 border-outline pb-5">
-          <motion.div
+          <m.div
             className="text-3xl p-3 border-2 border-outline shadow-[3px_3px_0px_0px_var(--shadow-accent)]"
             style={{ background: "var(--color-on-background)", color: "var(--color-background)" }}
             initial={{ scale: 0.5, y: 8 }}
@@ -569,7 +583,7 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
             transition={hoverSpring}
           >
             {icon}
-          </motion.div>
+          </m.div>
           <div>
             <h2 id="skill-modal-title" className="font-headline-xl text-2xl md:text-3xl  text-on-surface">{skill.name}</h2>
             <span className="font-label-bold bg-secondary text-on-secondary px-2 py-0.5 text-xs border-2 border-outline inline-block mt-1">{category}</span>
@@ -583,7 +597,7 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
             <span>{skill.level}% - {getProficiencyLabel(skill.level)}</span>
           </div>
           <div className="h-6 w-full border-2 border-outline bg-surface overflow-hidden">
-            <motion.div
+            <m.div
               className="h-full w-full progress-bar-fill origin-left"
               style={{ background: "var(--color-on-background)", willChange: "transform" }}
               initial={{ scaleX: 0 }}
@@ -602,12 +616,12 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
         {/* Related projects */}
         {relatedProjects.length > 0 && (
           <div className="flex flex-col gap-4">
-            <h4 className="font-headline-md text-xl  border-b-2 border-outline inline-block w-fit pb-1 text-on-surface">
+            <h3 className="font-headline-md text-xl  border-b-2 border-outline inline-block w-fit pb-1 text-on-surface">
               Used in {relatedProjects.length} {relatedProjects.length === 1 ? "Project" : "Projects"}
-            </h4>
+            </h3>
             <div className="flex flex-col gap-3">
               {relatedProjects.map((project) => (
-                <motion.button
+                <m.button
                   key={project.id}
                   onClick={() => onProjectClick(project.id)}
                   className="bg-surface border-2 border-outline p-3 flex items-center gap-4 shadow-[3px_3px_0px_0px_var(--shadow-color)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0px_0px_var(--shadow-color)] group text-left w-full cursor-none"
@@ -624,18 +638,18 @@ function SkillModal({ skill, icon, onClose, onProjectClick }) {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h5 className="font-headline-md text-sm  truncate text-on-surface">{project.title}</h5>
+                    <h4 className="font-headline-md text-sm  truncate text-on-surface">{project.title}</h4>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="font-label-bold text-[10px] text-secondary ">{project.year}</span>
                     </div>
                   </div>
                   <FaArrowRight className="text-sm shrink-0 group-hover:translate-x-1 transition-transform text-on-surface" />
-                </motion.button>
+                </m.button>
               ))}
             </div>
           </div>
         )}
-      </motion.div>
+      </m.div>
     </div>,
     document.body
   );

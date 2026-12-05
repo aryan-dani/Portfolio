@@ -33,14 +33,31 @@ function cleanApiKey(value) {
 export function sanitizeKuroText(text) {
   if (typeof text !== "string") return "";
   return text
-    .replace(/-/g, " - ")
+    .replace(/\u2014/g, " - ")
     .replace(/\u2013/g, "-")
-    .replace(/\s+-\s+/g, " - ")
+    .replace(/[ \t]{2,}/g, " ")
     .replace(/[ \t]+\n/g, "\n")
     .trim();
 }
 
 const ROUTE_LIST = KURO_PAGES.map((r) => `${r.id} -> ${r.path} (${r.label})`).join("\n");
+
+function formatProjectSummary(p) {
+  const study = CASE_STUDIES.find((c) => c.projectId === p.id);
+  return [
+    `${p.title} (${p.year})`,
+    p.description.slice(0, 400),
+    p.problem ? `Problem: ${p.problem.slice(0, 220)}` : "",
+    p.solution ? `Solution: ${p.solution.slice(0, 220)}` : "",
+    p.architecture ? `Architecture: ${p.architecture.slice(0, 220)}` : "",
+    `Tags: ${(p.tags || []).join(", ")}`,
+    p.links?.github ? `GitHub: ${p.links.github}` : "",
+    p.links?.preview ? `Live: ${p.links.preview}` : "",
+    study ? `Case study: /work/${study.slug}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 function matchQuery(haystack, query) {
   if (!query) return true;
@@ -72,19 +89,7 @@ export function lookupPortfolio(topic, query = "") {
     case "siya": {
       const p = projects.find((proj) => proj.title.toLowerCase().includes(topic));
       if (!p) return `${topic} not found in portfolio data.`;
-      const study = CASE_STUDIES.find((c) => c.projectId === p.id);
-      const bits = [
-        `${p.title} (${p.year})`,
-        p.description.slice(0, 400),
-        p.problem ? `Problem: ${p.problem.slice(0, 220)}` : "",
-        p.solution ? `Solution: ${p.solution.slice(0, 220)}` : "",
-        p.architecture ? `Architecture: ${p.architecture.slice(0, 220)}` : "",
-        `Tags: ${(p.tags || []).join(", ")}`,
-        p.links?.github ? `GitHub: ${p.links.github}` : "",
-        p.links?.preview ? `Live: ${p.links.preview}` : "",
-        study ? `Case study: /work/${study.slug}` : "",
-      ].filter(Boolean);
-      return bits.join("\n");
+      return formatProjectSummary(p);
     }
     case "services": {
       const packages = [
@@ -151,14 +156,26 @@ export function lookupPortfolio(topic, query = "") {
             `${p.title} (${p.year}): ${p.summary.slice(0, 160)} PDF: ${p.pdfUrl || "n/a"}`,
         ),
       ].join("\n");
-    default:
+    default: {
+      const needle = `${topic || ""} ${q}`.trim().toLowerCase();
+      if (needle) {
+        const matched = projects.find((proj) => {
+          const study = CASE_STUDIES.find((c) => c.projectId === proj.id);
+          return (
+            proj.title.toLowerCase().includes(needle) ||
+            (study && study.slug.toLowerCase().includes(needle))
+          );
+        });
+        if (matched) return formatProjectSummary(matched);
+      }
       return "Unknown lookup topic.";
+    }
   }
 }
 
 function buildKnowledgePack() {
   const projectLines = projects
-    .slice(0, 14)
+    .slice(0, 24)
     .map(
       (p) =>
         `- ${p.title} (${p.year}): ${(p.tags || []).slice(0, 5).join(", ")}. ${p.description.slice(0, 130)}`,
@@ -344,6 +361,7 @@ async function callGroq(key, body) {
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
   });
 }
 

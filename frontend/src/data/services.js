@@ -615,7 +615,7 @@ export const SERVICES_GUIDES = [
         body: "Starter sites: 3 to 7 days. Business or creator sites: 1 to 2 weeks. Custom web apps: 3 to 6 weeks with milestone demos. Chargeable work starts only after you accept the written agreement.",
       },
       {
-        title: "Starting prices (2026)",
+        title: "Starting prices",
         body: `Starter from ${formatInr(8000)} or ${formatUsd(150)}. Business from ${formatInr(15000)} or ${formatUsd(299)}. Creator from ${formatInr(10000)} or ${formatUsd(199)}. Web app MVP from ${formatInr(35000)} or ${formatUsd(699)}. Domain and hosting are billed at cost.`,
       },
       {

@@ -1,11 +1,11 @@
 import { memo } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useSiteIdleState } from "../../context/SiteIdleContext";
 
 const StaleOverlay = memo(function StaleOverlay() {
   return createPortal(
-    <motion.div
+    <m.div
       className="fixed inset-0 z-[180] flex items-end md:items-center justify-center p-6 pb-28 md:pb-6 bg-[color-mix(in_srgb,var(--color-background)_84%,transparent)] backdrop-blur-[2px]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -14,7 +14,7 @@ const StaleOverlay = memo(function StaleOverlay() {
       role="presentation"
       aria-hidden="true"
     >
-      <motion.div
+      <m.div
         className="relative bg-surface bg-hatch border-4 border-outline px-6 py-5 md:px-8 md:py-6 shadow-[8px_8px_0_var(--shadow-color)] max-w-sm w-full text-center pointer-events-none"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -34,8 +34,8 @@ const StaleOverlay = memo(function StaleOverlay() {
         <p className="relative font-body-md text-sm mt-2 text-text-muted">
           Move or click anywhere to wake the site back up.
         </p>
-      </motion.div>
-    </motion.div>,
+      </m.div>
+    </m.div>,
     document.body,
   );
 });

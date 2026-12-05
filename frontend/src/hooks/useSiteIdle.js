@@ -9,6 +9,5 @@ export function useSiteIdle(thresholdMs = 12000) {
 
   if (thresholdMs >= 30000) return isStale;
   if (thresholdMs >= 2000 && thresholdMs < 9000) return hideChrome;
-  if (thresholdMs >= 11000) return hideChrome;
   return isResting;
 }

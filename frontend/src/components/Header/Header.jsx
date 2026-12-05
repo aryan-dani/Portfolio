@@ -2,7 +2,7 @@ import { useState, useEffect, memo, useRef, useCallback } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { FaSun, FaMoon } from "react-icons/fa";
 import { HiMenuAlt3, HiX } from "react-icons/hi";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { useTheme } from "../../context/ThemeContext";
 import { useAchievements } from "../../context/AchievementContext";
 // Fix #5: Import motionEase from the canonical shared location instead of re-declaring locally
@@ -46,14 +46,14 @@ const mobileNavClass = ({ isActive }) =>
 // Fix #6: Extract shared ThemeToggleButton to eliminate 40-line duplication between desktop and mobile
 function ThemeToggleButton({ theme, onToggle, className, springConfig }) {
  return (
- <motion.button
+ <m.button
  onClick={onToggle}
  className={className}
  aria-label="Toggle theme"
  whileTap={{ scale: 0.9 }}
  >
  <AnimatePresence mode="wait" initial={false}>
- <motion.span
+ <m.span
  key={theme}
  initial={{ rotate: -90, opacity: 0, scale: 0.5 }}
  animate={{ rotate: 0, opacity: 1, scale: 1 }}
@@ -61,9 +61,9 @@ function ThemeToggleButton({ theme, onToggle, className, springConfig }) {
  transition={springConfig}
  >
  {theme === "dark" ? <FaSun className="text-xl" /> : <FaMoon className="text-xl" />}
- </motion.span>
+ </m.span>
  </AnimatePresence>
- </motion.button>
+ </m.button>
  );
 }
 
@@ -154,7 +154,7 @@ function Header() {
  aria-hidden="true"
  />
  )}
- <motion.nav
+ <m.nav
  ref={navRef}
  initial={{ y: 0, opacity: 1 }}
  animate={{ y: showChrome ? 0 : "-100%", opacity: showChrome ? 1 : 0 }}
@@ -197,13 +197,13 @@ function Header() {
  >
  {isActive && (
  <div className="absolute -inset-[4px] -z-10">
- <motion.div
+ <m.div
  layoutId="activeNav"
  className="w-full h-full bg-primary-container border-4 border-outline shadow-[2px_2px_0_0_var(--shadow-color)] overflow-hidden"
  transition={defaultSpring}
  >
  <div className="absolute inset-0 animate-shimmer opacity-35" />
- </motion.div>
+ </m.div>
  </div>
  )}
  {item.label}
@@ -257,7 +257,7 @@ function Header() {
  aria-controls="mobile-navigation"
  >
  <AnimatePresence mode="wait" initial={false}>
- <motion.span
+ <m.span
  key={isMenuOpen ? "close" : "open"}
  initial={{ rotate: -90, opacity: 0 }}
  animate={{ rotate: 0, opacity: 1 }}
@@ -265,17 +265,17 @@ function Header() {
  transition={{ duration: 0.28, ease: motionEase.out }}
  >
  {isMenuOpen ? <HiX size={28} /> : <HiMenuAlt3 size={28} />}
- </motion.span>
+ </m.span>
  </AnimatePresence>
  </button>
  </div>
  </div>
- </motion.nav>
+ </m.nav>
 
  {/* Mobile menu: opaque sheet above the dock so page content cannot bleed through */}
  <AnimatePresence>
  {isMenuOpen && showChrome && (
- <motion.div
+ <m.div
  ref={mobileMenuRef}
  id="mobile-navigation"
  className="lg:hidden fixed inset-x-0 bottom-0 top-16 md:top-17 z-60 flex flex-col items-center px-4 pt-6 pb-28 border-t-4 border-outline font-headline-md font-bold text-xl gap-3 overflow-y-auto overscroll-contain bg-background"
@@ -287,21 +287,21 @@ function Header() {
  aria-modal="true"
  aria-label="Mobile navigation"
  >
- <motion.div variants={menuItemVariants} className="w-full max-w-sm">
+ <m.div variants={menuItemVariants} className="w-full max-w-sm">
  <NavLink to="/" onClick={closeMenu} className={mobileNavClass}>
  Home
  </NavLink>
- </motion.div>
+ </m.div>
 
  {headerNavItems.map((item) => (
- <motion.div key={item.path} variants={menuItemVariants} className="w-full max-w-sm">
+ <m.div key={item.path} variants={menuItemVariants} className="w-full max-w-sm">
  <NavLink to={item.path} onClick={closeMenu} className={mobileNavClass}>
  {item.label}
  </NavLink>
- </motion.div>
+ </m.div>
  ))}
 
- <motion.div variants={menuItemVariants} className="w-full max-w-sm mt-2">
+ <m.div variants={menuItemVariants} className="w-full max-w-sm mt-2">
  <NavLink
  to={PRIMARY_CTA.to}
  onClick={() => {
@@ -312,8 +312,8 @@ function Header() {
  >
  {PRIMARY_CTA.label}
  </NavLink>
- </motion.div>
- </motion.div>
+ </m.div>
+ </m.div>
  )}
  </AnimatePresence>
  </>

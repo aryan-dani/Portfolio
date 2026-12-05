@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { cardVariants } from "../../utils/motionVariants";
 
 const PageHeader = memo(function PageHeader({
@@ -15,7 +15,7 @@ const PageHeader = memo(function PageHeader({
       {...(build ? { "data-build-card": "" } : {})}
       className={`relative isolate overflow-hidden mb-4 border-4 border-outline pb-8 mt-4 bg-surface p-4 md:p-6 shadow-[6px_6px_0px_0px_var(--shadow-color)] flex flex-col items-stretch gap-6 w-full ${className}`}
     >
-      <motion.div
+      <m.div
         className="flex w-full items-center justify-center gap-4 flex-wrap"
         variants={cardVariants}
         {...(build ? { "data-build-part": "title" } : {})}
@@ -31,16 +31,16 @@ const PageHeader = memo(function PageHeader({
             {count}
           </span>
         )}
-      </motion.div>
+      </m.div>
 
       {description && (
-        <motion.p
+        <m.p
           className="font-body-lg text-base md:text-lg lg:text-body-lg text-on-surface w-full max-w-3xl mx-auto text-center bg-background border-4 border-outline p-4 md:p-5 shadow-[4px_4px_0px_0px_var(--shadow-color)]"
           variants={cardVariants}
           {...(build ? { "data-build-part": "blurb" } : {})}
         >
           {description}
-        </motion.p>
+        </m.p>
       )}
 
       {children ? <div className="flex w-full flex-col gap-6">{children}</div> : null}

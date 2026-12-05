@@ -103,10 +103,10 @@ const ServiceLanding = memo(function ServiceLanding() {
                 <Card key={pack.id} className="p-5 flex flex-col gap-2">
                   <h3 className="font-headline-md text-lg normal-case tracking-tight">{pack.name}</h3>
                   <p className="font-body-md text-sm text-on-surface-variant leading-snug">
-                    {pack.summary || pack.bestFor}
+                    {pack.forWho || pack.summary || pack.bestFor}
                   </p>
                   <p className="font-label-bold text-[11px]  tracking-[0.14em] mt-auto pt-2">
-                    From {packagePrice(pack, currency)}
+                    {packagePrice(pack, currency)}
                   </p>
                 </Card>
               ))}

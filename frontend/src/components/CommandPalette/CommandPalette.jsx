@@ -1,18 +1,20 @@
 import { useState, useEffect, useRef, memo, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { HiOutlineSearch, HiArrowRight } from "react-icons/hi";
 import { useTheme } from "../../context/ThemeContext";
 import { useModalLock } from "../../hooks/useModalLock";
 import { staticNavCommands } from "../../utils/commandPaletteStatic";
 import { aboutInfo } from "../../data/experience";
 import { PALETTE_EVENT } from "../../utils/kuroActions";
+import { useToast } from "../../context/ToastContext";
 
 function CommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const { toggleTheme } = useTheme();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const inputRef = useRef(null);
   const listRef = useRef(null);
@@ -48,13 +50,29 @@ function CommandPalette() {
   }, [query, searchIndex]);
 
   const { groupedCommands, displayCommands, displayIndexById } = useMemo(() => {
-    const order = ["action", "nav", "project", "skill", "experience", "document", "link"];
+    const order = [
+      "action",
+      "nav",
+      "project",
+      "case-study",
+      "guide",
+      "service",
+      "research",
+      "certification",
+      "skill",
+      "experience",
+      "document",
+      "link",
+    ];
+    const known = new Set(order);
     const groups = order
       .map((type) => ({
         type,
         items: filteredCommands.filter((cmd) => cmd.type === type),
       }))
       .filter((group) => group.items.length > 0);
+    const extra = filteredCommands.filter((cmd) => !known.has(cmd.type));
+    if (extra.length) groups.push({ type: "other", items: extra });
     const flat = groups.flatMap((group) => group.items);
     return {
       groupedCommands: groups,
@@ -126,7 +144,10 @@ function CommandPalette() {
       if (cmd.action === "TOGGLE_THEME") {
         toggleTheme();
       } else if (cmd.action === "COPY_EMAIL") {
-        navigator.clipboard?.writeText(aboutInfo.email);
+        navigator.clipboard
+          ?.writeText(aboutInfo.email)
+          .then(() => addToast(`Copied ${aboutInfo.email}`, "success"))
+          .catch(() => addToast(`Email: ${aboutInfo.email}`, "info"));
       } else if (cmd.action === "TOGGLE_CREW_SWARM") {
         window.dispatchEvent(new CustomEvent("portfolio:toggle-crew-swarm"));
       } else if (cmd.isExternal) {
@@ -137,7 +158,7 @@ function CommandPalette() {
       setIsOpen(false);
       setQuery("");
     },
-    [navigate, toggleTheme],
+    [addToast, navigate, toggleTheme],
   );
 
   const moveSelection = useCallback((delta) => {
@@ -214,7 +235,7 @@ function CommandPalette() {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -223,7 +244,7 @@ function CommandPalette() {
             onClick={() => setIsOpen(false)}
           />
           <div className="fixed inset-0 z-100 flex items-start justify-center pt-[8vh] sm:pt-[12vh] pointer-events-none px-4 gpu-layer">
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: -10, clipPath: "inset(0 0 100% 0)" }}
               animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0)" }}
               exit={{ opacity: 0, y: -8, clipPath: "inset(0 0 100% 0)" }}
@@ -342,7 +363,7 @@ function CommandPalette() {
                   </span>
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           </div>
         </>
       )}

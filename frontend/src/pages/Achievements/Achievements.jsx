@@ -1,5 +1,5 @@
 import { memo, useRef } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useAchievements } from "../../context/AchievementContext";
 import { usePageSEO } from "../../utils/seo";
 import PageHeader from "../../components/PageHeader/PageHeader";
@@ -13,7 +13,7 @@ const Achievements = memo(function Achievements() {
   const scopeRef = useRef(null);
 
   return (
-    <motion.section
+    <m.section
       ref={scopeRef}
       data-build-grid="achievements"
       className="flex flex-col gap-10"
@@ -28,7 +28,7 @@ const Achievements = memo(function Achievements() {
       >
         <div className="border-4 border-outline bg-surface p-4 shadow-[6px_6px_0_var(--shadow-color)]">
           <div className="h-4 border-2 border-outline bg-surface-variant overflow-hidden">
-            <motion.div
+            <m.div
               className="h-full bg-primary-container origin-left"
               initial={{ scaleX: 0 }}
               animate={{ scaleX: progress }}
@@ -41,14 +41,14 @@ const Achievements = memo(function Achievements() {
         </div>
       </PageHeader>
 
-      <motion.div
+      <m.div
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 content-visibility-auto"
         variants={containerVariants}
       >
         {achievements.map((achievement) => {
           const isUnlocked = unlockedSet.has(achievement.id);
           return (
-            <motion.article
+            <m.article
               key={achievement.id}
               data-build-card
               variants={cardVariants}
@@ -84,17 +84,17 @@ const Achievements = memo(function Achievements() {
                   {isUnlocked ? "Unlocked" : "Locked"}
                 </p>
               </div>
-            </motion.article>
+            </m.article>
           );
         })}
-      </motion.div>
+      </m.div>
 
       <CardBuildSwarm
         storageKey="achievements"
         scopeRef={scopeRef}
         enabled={achievements.length > 0}
       />
-    </motion.section>
+    </m.section>
   );
 });
 

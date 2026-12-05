@@ -31,6 +31,7 @@ async function main() {
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     userAgent: UA,
+    reducedMotion: "reduce",
   });
   await ctx.addInitScript(() => {
     localStorage.setItem("portfolio_visited", "true");

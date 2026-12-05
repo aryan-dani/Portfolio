@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { socialLinks } from "../../data/experience";
 import { socialIconMap } from "../../utils/socialIcons";
 import { containerVariants, itemVariants } from "../../utils/motionVariants";
@@ -27,14 +27,14 @@ const footerNavLinks = [
 
 const Footer = memo(function Footer() {
   return (
-    <motion.footer
+    <m.footer
       className="w-full border-t-4 border-outline mt-20 relative z-10 bg-surface text-on-surface"
       variants={containerVariants}
       initial={false}
       animate="visible"
     >
       <div className="flex flex-col md:flex-row justify-between items-center py-8 px-4 md:px-8 gap-6 md:gap-8 w-full max-w-[1440px] mx-auto">
-        <motion.div
+        <m.div
           className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 items-center md:items-center min-w-0"
           variants={itemVariants}
         >
@@ -56,9 +56,9 @@ const Footer = memo(function Footer() {
               </Link>
             ))}
           </nav>
-        </motion.div>
+        </m.div>
 
-        <motion.ul
+        <m.ul
           className="flex flex-wrap gap-3 justify-center md:justify-end list-none m-0 p-0 items-center"
           aria-label="Social media links"
           variants={containerVariants}
@@ -67,7 +67,7 @@ const Footer = memo(function Footer() {
             const Icon = socialIconMap[link.name];
             if (!Icon) return null;
             return (
-              <motion.li key={link.name} variants={socialItemVariants} className="list-none">
+              <m.li key={link.name} variants={socialItemVariants} className="list-none">
                 <a
                   className="text-on-surface bg-surface border-4 border-outline w-11 h-11 flex items-center justify-center text-lg shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-primary-container hover:text-on-primary-container transition-all duration-150"
                   href={link.url}
@@ -78,12 +78,12 @@ const Footer = memo(function Footer() {
                 >
                   <Icon aria-hidden="true" />
                 </a>
-              </motion.li>
+              </m.li>
             );
           })}
-        </motion.ul>
+        </m.ul>
       </div>
-    </motion.footer>
+    </m.footer>
   );
 });
 

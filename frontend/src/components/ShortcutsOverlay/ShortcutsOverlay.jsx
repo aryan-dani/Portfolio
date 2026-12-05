@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { keyboardRoutes } from "../../hooks/useKeyboardNav";
 import { useModalLock } from "../../hooks/useModalLock";
 
@@ -72,7 +72,7 @@ const ShortcutsOverlay = memo(function ShortcutsOverlay({ isOpen, onClose }) {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
+          <m.div
             key="shortcuts-backdrop"
             className="fixed inset-0 z-[100010] bg-black/70 backdrop-blur-sm gpu-layer"
             initial={{ opacity: 0 }}
@@ -83,7 +83,7 @@ const ShortcutsOverlay = memo(function ShortcutsOverlay({ isOpen, onClose }) {
             aria-hidden="true"
           />
           <div className="fixed inset-0 z-[100011] flex items-center justify-center p-4 pointer-events-none gpu-layer">
-            <motion.div
+            <m.div
               key="shortcuts-panel"
               className="pointer-events-auto w-[min(100%,40rem)] max-h-[min(88vh,720px)] flex flex-col overflow-hidden bg-surface border-4 border-outline shadow-[14px_14px_0_var(--shadow-color)] paint-isolate"
               initial={{ opacity: 0, y: 16, scale: 0.97 }}
@@ -153,7 +153,7 @@ const ShortcutsOverlay = memo(function ShortcutsOverlay({ isOpen, onClose }) {
                   ))}
                 </Section>
               </div>
-            </motion.div>
+            </m.div>
           </div>
         </>
       )}

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { usePageSEO } from "../../utils/seo";
 import { useAchievements } from "../../context/AchievementContext";
 import Breakout404 from "../../components/Breakout404/Breakout404";
@@ -9,7 +9,7 @@ export default function NotFound() {
   const { track } = useAchievements();
 
   return (
-    <motion.section
+    <m.section
       className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-6 text-center"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
@@ -23,7 +23,7 @@ export default function NotFound() {
           Page Not Found - Play Breakout Instead
         </h2>
         <p className="mt-4 font-body-lg text-on-surface">
-          This route does not exist. Move your pointer anywhere on the page, or use the arrow keys. ESC to leave - or clear the bricks.
+          This route does not exist. Move your pointer anywhere on the page, or use the arrow keys or A/D to clear the bricks.
         </p>
       </div>
       <Breakout404 onScore={() => track("breakout_score")} />
@@ -42,6 +42,6 @@ export default function NotFound() {
           </Link>
         ))}
       </nav>
-    </motion.section>
+    </m.section>
   );
 }

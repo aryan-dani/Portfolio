@@ -97,8 +97,8 @@ const TypeWriter = memo(function TypeWriter({
   }, [speed, deleteSpeed, pauseTime]);
 
   return (
-    <span className={`typewriter ${className}`} aria-live="polite">
-      <span className="typewriter__text">{displayText || "\u00A0"}</span>
+    <span className={`typewriter ${className}`} aria-label={firstText || undefined}>
+      <span className="typewriter__text" aria-hidden="true">{displayText || "\u00A0"}</span>
       {!prefersReduced && (
         <span className="typewriter__cursor" aria-hidden="true">
           |

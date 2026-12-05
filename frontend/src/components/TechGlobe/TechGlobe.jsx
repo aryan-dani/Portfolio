@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense } from "react";
 import { useMotionPolicy } from "../../hooks/useMotionPolicy";
+import { ErrorBoundary } from "../ErrorBoundary/ErrorBoundary";
 import TechGlobeFallback from "./TechGlobeFallback";
 
 const TechGlobeWebGL = lazy(() => import("./TechGlobeWebGL"));
@@ -13,9 +14,11 @@ const TechGlobe = memo(function TechGlobe() {
     return <TechGlobeFallback />;
   }
   return (
-    <Suspense fallback={<TechGlobeFallback />}>
-      <TechGlobeWebGL />
-    </Suspense>
+    <ErrorBoundary fallback={<TechGlobeFallback />}>
+      <Suspense fallback={<TechGlobeFallback />}>
+        <TechGlobeWebGL />
+      </Suspense>
+    </ErrorBoundary>
   );
 });
 

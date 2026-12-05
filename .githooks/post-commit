@@ -1,4 +1,6 @@
 #!/bin/sh
-# Automatically triggers IndexNow notification on every commit
-echo "[IndexNow Hook] Notifying search engines after commit..."
-npm run indexnow
+# Opt-in IndexNow notification on local commit (CI handles post-deploy pings on push to main)
+if [ "$INDEXNOW_ON_COMMIT" = "1" ]; then
+  echo "[IndexNow Hook] Notifying search engines after commit..."
+  npm run indexnow
+fi

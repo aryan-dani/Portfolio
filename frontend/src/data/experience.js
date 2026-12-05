@@ -27,7 +27,6 @@ export const experiences = [
     id: 2,
     company: "MIT-WPU (AI Capstone Dev)",
     companyUrl: "https://mitwpu.edu.in/",
-    logo: "/Images/Jobs/MIT_WPU.png",
     position: "Autonomous Systems Lead / ML Developer",
     period: "June - Dec 2025",
     location: "Pune, India",
@@ -73,7 +72,7 @@ export const experiences = [
     ],
     responsibilities: [
       "Engineered and deployed an automated diagnostic pipeline using Convolutional Neural Networks (CNNs) and Vision Language Models (VLMs) to classify and extract anomaly descriptions in DICOM slices, reducing manual analysis time for radiologist workflows.",
-      "Developed a low-latency '<a href='https://github.com/aryan-dani/Speech_To_Text' target='_blank' rel='noopener noreferrer' class='underline decoration-4 underline-offset-2 hover:bg-black hover:text-white transition-colors'>Speech to Text</a>' voice translation service using Angular.js, HTML5 Speech Recognition API, and WebSockets to facilitate hands-free data logging.",
+      "Developed a low-latency '<a href='https://github.com/aryan-dani/Speech_To_Text' target='_blank' rel='noopener noreferrer' class='underline decoration-4 underline-offset-2 hover:bg-outline hover:text-surface transition-colors'>Speech to Text</a>' voice translation service using Angular.js, HTML5 Speech Recognition API, and WebSockets to facilitate hands-free data logging.",
       "Collaborated with cross-functional healthcare product squads to refine large model parameters, improving token inference times by 30% and optimizing platform rendering speed.",
       "Integrated secure authentication protocols and medical record database adapters, ensuring full compliance with health information privacy standards."
     ],

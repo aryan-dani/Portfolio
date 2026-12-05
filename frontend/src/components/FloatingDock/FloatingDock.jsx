@@ -1,6 +1,6 @@
 import { memo, useRef, useEffect, useCallback, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { HiVolumeUp, HiVolumeOff } from "react-icons/hi";
 import { useSound } from "../../context/SoundContext";
 import { useScrollVisibility } from "../../hooks/useScrollVisibility";
@@ -98,7 +98,7 @@ function FloatingDock() {
           aria-hidden="true"
         />
       )}
-    <motion.div
+    <m.div
       ref={dockRef}
       initial={{ y: 0, opacity: 1, x: "-50%" }}
       animate={{ y: showDock ? 0 : 96, opacity: showDock ? 1 : 0, x: "-50%" }}
@@ -126,7 +126,7 @@ function FloatingDock() {
                   aria-label={item.label}
                 >
                   {isActive && (
-                    <motion.div
+                    <m.div
                       className="absolute inset-0 -z-10 bg-primary-container border-2 sm:border-[3px] border-outline shadow-[2px_2px_0_0_var(--shadow-color)]"
                       initial={false}
                       animate={{ opacity: 1, scale: 1 }}
@@ -157,6 +157,7 @@ function FloatingDock() {
                   ? "text-on-primary-container"
                   : "text-on-surface hover:text-on-surface"
               }`}
+              aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Disable interface sounds" : "Enable interface sounds"}
               title={soundEnabled ? "Sound on" : "Sound off"}
             >
@@ -180,7 +181,7 @@ function FloatingDock() {
               </span>
             </button>
           </nav>
-    </motion.div>
+    </m.div>
     </>
   );
 }

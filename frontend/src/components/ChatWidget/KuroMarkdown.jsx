@@ -36,6 +36,12 @@ function tokenize(text) {
   return tokens.length ? tokens : [{ type: "text", value: src }];
 }
 
+function isSafeHref(href) {
+  if (typeof href !== "string" || !href) return false;
+  if (href.startsWith("/") && !href.startsWith("//")) return true;
+  return /^(?:https?:\/\/|mailto:)/i.test(href);
+}
+
 function renderInline(text, keyPrefix, onNavigate) {
   return tokenize(text).map((token, i) => {
     const key = `${keyPrefix}-${i}`;
@@ -57,6 +63,9 @@ function renderInline(text, keyPrefix, onNavigate) {
       );
     }
     if (token.type === "link") {
+      if (!isSafeHref(token.href)) {
+        return <Fragment key={key}>{token.value}</Fragment>;
+      }
       const internal = token.href.startsWith("/");
       const mailto = token.href.startsWith("mailto:");
       return (

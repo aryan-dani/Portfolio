@@ -131,6 +131,9 @@ const CustomCursor = memo(function CustomCursor() {
   useEffect(() => {
     onDarkBgRef.current = isDark;
     setOnDarkBg(isDark);
+    luminanceCacheRef.current = new WeakMap();
+    lastLuminanceElRef.current = null;
+    lastLuminanceValRef.current = null;
   }, [theme, crtMode, isDark]);
 
   useEffect(() => {
@@ -320,19 +323,26 @@ const CustomCursor = memo(function CustomCursor() {
       }
     };
 
+    let firstMoveHandler = null;
     const onMouseEnter = () => {
       if (frameHiddenRef.current) return;
       if (!visibleRef.current) {
         visibleRef.current = true;
         setIsVisible(true);
       }
-      const handleFirstMove = (e) => {
+      if (firstMoveHandler) {
+        window.removeEventListener("mousemove", firstMoveHandler);
+      }
+      firstMoveHandler = (e) => {
         mousePosRef.current = { x: e.clientX, y: e.clientY };
         outerPosRef.current = { x: e.clientX, y: e.clientY };
         setVisitorPointer({ x: e.clientX, y: e.clientY, active: true });
-        window.removeEventListener("mousemove", handleFirstMove);
+        if (firstMoveHandler) {
+          window.removeEventListener("mousemove", firstMoveHandler);
+          firstMoveHandler = null;
+        }
       };
-      window.addEventListener("mousemove", handleFirstMove);
+      window.addEventListener("mousemove", firstMoveHandler);
     };
 
     const applyCursorColors = (darkBg, state, badgeText) => {
@@ -467,6 +477,7 @@ const CustomCursor = memo(function CustomCursor() {
       window.removeEventListener("mouseover", handleHoverChange);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener(CURSOR_DISPATCH_EVENT, onCursorDispatch);
+      if (firstMoveHandler) window.removeEventListener("mousemove", firstMoveHandler);
       if (hoverRafRef.current) cancelAnimationFrame(hoverRafRef.current);
     };
   }, [isDark, crtMode, nativeCursor, reducedMotion, resolveColors]);

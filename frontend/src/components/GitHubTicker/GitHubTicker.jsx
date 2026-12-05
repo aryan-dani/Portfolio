@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { itemVariants } from "../../utils/motionVariants";
 import { fetchGitHubEvents, parseGitHubEvent, formatRelativeTime } from "../../utils/githubApi";
 
@@ -17,14 +17,23 @@ const GitHubTicker = memo(function GitHubTicker() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchGitHubEvents().then((data) => {
-      setEvents(data.map(parseGitHubEvent).filter(Boolean).slice(0, 6));
-      setLoading(false);
-    });
+    let cancelled = false;
+    fetchGitHubEvents()
+      .then((data) => {
+        if (cancelled) return;
+        setEvents(data.map(parseGitHubEvent).filter(Boolean).slice(0, 6));
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
-    <motion.section
+    <m.section
       className="relative -mx-4 md:-mx-8 border-y-4 border-outline bg-surface shadow-[inset_0_0_0_1px_var(--color-outline-variant)]"
       variants={itemVariants}
       aria-label="Live GitHub activity"
@@ -110,7 +119,7 @@ const GitHubTicker = memo(function GitHubTicker() {
           </div>
         )}
       </div>
-    </motion.section>
+    </m.section>
   );
 });
 

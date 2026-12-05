@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { FaEye, FaGithub } from "react-icons/fa";
 import { getAssetPath } from "../../utils/paths";
 import { openSiteBrowser } from "../../utils/siteBrowser";
@@ -13,17 +13,26 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
   const extraTagCount = Math.max(0, project.tags.length - visibleTags.length);
 
   return (
-    <motion.div
+    <m.div
       variants={cardVariants}
       transition={{ type: "spring", stiffness: 220, damping: 28, delay: (index % 3) * 0.04 }}
       className="w-full h-full"
     >
-      <motion.article
+      <m.article
         data-build-card
+        role="button"
+        tabIndex={0}
+        aria-label={`Open ${project.title} project details`}
         className={`group bg-surface border-4 border-outline hover:border-secondary transition-[border-color] duration-300 shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col cursor-none relative overflow-hidden h-full hover-gpu ${
           isHighlighted ? "ring-4 ring-[var(--color-primary-container)] ring-offset-2" : ""
         }`}
         onClick={() => onOpenModal(project)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpenModal(project);
+          }
+        }}
         whileHover={{
           y: -6,
           x: -6,
@@ -59,24 +68,24 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
             )}
           </div>
           {isFeatured && (
-            <motion.div
+            <m.div
               className="absolute top-3 right-3 bg-primary-container text-on-primary-container border-4 border-outline px-3 py-1 font-label-bold text-xs  shadow-[2px_2px_0px_0px_var(--shadow-color)] z-10"
               animate={{ y: [0, -3, 0] }}
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             >
               Featured
-            </motion.div>
+            </m.div>
           )}
           <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-[var(--color-primary-container)] opacity-0 group-hover:opacity-10 transition-opacity duration-500 pointer-events-none z-[1]" />
         </div>
 
         <div className="p-6 md:p-7 flex flex-col grow min-w-0">
-          <h3
+          <h2
             data-build-part="title"
             className="font-headline-md text-xl md:text-2xl text-on-surface  mb-3"
           >
             {project.title}
-          </h3>
+          </h2>
           <p
             data-build-part="blurb"
             className="font-body-md text-sm text-text-muted mb-5 whitespace-normal"
@@ -136,8 +145,8 @@ const ProjectCard = memo(function ProjectCard({ project, onOpenModal, index, isH
             </div>
           </div>
         </div>
-      </motion.article>
-    </motion.div>
+      </m.article>
+    </m.div>
   );
 });
 

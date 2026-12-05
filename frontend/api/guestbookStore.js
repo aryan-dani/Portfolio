@@ -1,8 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { bumpRedisWindow, getClientIp } from "./_shared.js";
 
 const GUESTBOOK_KEY = "guestbook:entries";
 const MAX_ENTRIES = 40;
-const BLOCKED = ["spam", "badword"];
+const BLOCKED_RE = /\b(?:spam|badword)\b/i;
+
+export { getClientIp };
 
 function cleanEnv(value) {
   return typeof value === "string" ? value.trim() : value;
@@ -67,10 +71,28 @@ export async function listGuestbookEntries(redis) {
   return raw.map(normalizeEntry).filter(Boolean);
 }
 
+const DELETE_ENTRY_LUA = `
+local items = redis.call("LRANGE", KEYS[1], 0, -1)
+for _, raw in ipairs(items) do
+  local ok, parsed = pcall(cjson.decode, raw)
+  if ok and type(parsed) == "table" and tostring(parsed.id) == ARGV[1] then
+    if tostring(parsed.owner_token) ~= ARGV[2] then
+      return "FORBIDDEN"
+    end
+    redis.call("LREM", KEYS[1], 1, raw)
+    return "OK"
+  end
+end
+return "NOT_FOUND"
+`;
+
 async function rewriteGuestbookEntries(redis, entries) {
-  await redis.del(GUESTBOOK_KEY);
-  if (entries.length === 0) return;
-  await redis.lpush(GUESTBOOK_KEY, ...entries.slice().reverse());
+  const tx = redis.multi();
+  tx.del(GUESTBOOK_KEY);
+  if (entries.length > 0) {
+    tx.lpush(GUESTBOOK_KEY, ...entries.slice().reverse());
+  }
+  await tx.exec();
 }
 
 export async function purgeGuestbookEntries(redis, predicate) {
@@ -97,15 +119,14 @@ export async function addGuestbookEntry(redis, { name, message, ownerToken }) {
     throw error;
   }
 
-  const lower = cleanMsg.toLowerCase();
-  if (BLOCKED.some((word) => lower.includes(word))) {
+  if (BLOCKED_RE.test(cleanMsg)) {
     const error = new Error("Message blocked.");
     error.status = 400;
     throw error;
   }
 
   const entry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    id: `${Date.now()}-${randomUUID().slice(0, 8)}`,
     name: cleanName,
     message: cleanMsg,
     created_at: new Date().toISOString(),
@@ -126,6 +147,21 @@ export async function deleteGuestbookEntry(redis, { id, ownerToken }) {
     const error = new Error("Entry id and owner token are required.");
     error.status = 400;
     throw error;
+  }
+
+  if (typeof redis.eval === "function") {
+    const outcome = await redis.eval(DELETE_ENTRY_LUA, [GUESTBOOK_KEY], [entryId, token]);
+    if (outcome === "NOT_FOUND") {
+      const error = new Error("Entry not found.");
+      error.status = 404;
+      throw error;
+    }
+    if (outcome === "FORBIDDEN") {
+      const error = new Error("You can only remove your own stamp.");
+      error.status = 403;
+      throw error;
+    }
+    return sanitizeEntriesForPublic(await listGuestbookEntries(redis));
   }
 
   const entries = await listGuestbookEntries(redis);
@@ -149,22 +185,11 @@ export async function deleteGuestbookEntry(redis, { id, ownerToken }) {
 }
 
 export async function checkGuestbookRateLimit(redis, ip) {
-  const key = `guestbook:rate:${ip || "unknown"}`;
-  const count = await redis.incr(key);
-  if (count === 1) {
-    await redis.expire(key, 3600);
-  }
-  if (count > 8) {
-    const error = new Error("Too many posts. Try again later.");
-    error.status = 429;
-    throw error;
-  }
-}
-
-export function getClientIp(request) {
-  const forwarded = request.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.length > 0) {
-    return forwarded.split(",")[0].trim();
-  }
-  return request.headers["x-real-ip"] || "unknown";
+  await bumpRedisWindow(
+    redis,
+    `guestbook:rate:${ip || "unknown"}`,
+    3600,
+    8,
+    "Too many posts. Try again later.",
+  );
 }

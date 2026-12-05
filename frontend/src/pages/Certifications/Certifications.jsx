@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, memo } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import { m, AnimatePresence, useInView } from "framer-motion";
 import { FaSearch, FaTimes, FaEye, FaExternalLinkAlt } from "react-icons/fa";
 import { certifications, certificationCategories } from "../../data/certifications";
 import { getAssetPath } from "../../utils/paths";
@@ -38,7 +38,7 @@ function Certifications() {
 
   return (
     <>
-      <motion.section
+      <m.section
         ref={scopeRef}
         data-build-grid="certifications"
         className="flex flex-col gap-6 w-full mt-4"
@@ -57,7 +57,7 @@ function Certifications() {
           <div className="w-full bg-background border-4 border-outline p-4 md:p-6 shadow-[4px_4px_0px_0px_var(--shadow-color)]">
             <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between w-full">
               {/* Search */}
-              <motion.div
+              <m.div
                 className="flex items-center bg-surface border-4 border-outline p-3 w-full md:flex-1 min-w-0 shadow-[4px_4px_0px_0px_var(--shadow-color)] focus-within:shadow-[4px_4px_0px_0px_var(--shadow-accent)] transition-all"
                 variants={cardVariants}
               >
@@ -71,17 +71,24 @@ function Certifications() {
                   className="bg-transparent border-none outline-none w-full font-body-md text-base text-on-surface cursor-none placeholder:text-text-muted"
                 />
                 {searchTerm && (
-                  <button onClick={() => setSearchTerm("")} className="mr-1 p-1 hover:bg-primary-container transition-colors">
-                    <FaTimes className="text-on-surface" />
+                  <button
+                    type="button"
+                    aria-label="Clear certification search"
+                    onClick={() => setSearchTerm("")}
+                    className="mr-1 p-1 hover:bg-primary-container transition-colors"
+                  >
+                    <FaTimes className="text-on-surface" aria-hidden="true" />
                   </button>
                 )}
-              </motion.div>
+              </m.div>
 
               {/* Filters */}
-              <motion.div className="flex flex-wrap gap-2.5" variants={cardVariants}>
+              <m.div className="flex flex-wrap gap-2.5" variants={cardVariants}>
                 {certificationCategories.map((cat) => (
-                  <motion.button
+                  <m.button
                     key={cat.id}
+                    type="button"
+                    aria-pressed={activeFilter === cat.id}
                     onClick={() => setActiveFilter(cat.id)}
                     className={`border-4 border-outline px-4 py-2 font-label-bold text-xs  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all cursor-none ${
                       activeFilter === cat.id
@@ -91,9 +98,9 @@ function Certifications() {
                     whileTap={{ scale: 0.97 }}
                   >
                     {cat.label}
-                  </motion.button>
+                  </m.button>
                 ))}
-              </motion.div>
+              </m.div>
             </div>
           </div>
         </PageHeader>
@@ -101,7 +108,7 @@ function Certifications() {
         {/* Grid */}
         <AnimatePresence mode="popLayout">
           {filteredCerts.length > 0 ? (
-            <motion.div
+            <m.div
               ref={gridRef}
               key={activeFilter + searchTerm}
               layout
@@ -118,23 +125,23 @@ function Certifications() {
                   onPreview={() => setPreviewImage({ src: cert.image, title: cert.title })}
                 />
               ))}
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.div
+            <m.div
               className="bg-surface border-4 border-outline p-12 text-center shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col items-center gap-4 w-full"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
+              <m.div animate={{ y: [0, -10, 0] }} transition={{ duration: 1.5, repeat: Infinity }}>
                 <FaSearch className="text-5xl text-on-surface" />
-              </motion.div>
-              <h3 className="font-headline-md text-3xl  text-on-surface">No certifications found</h3>
+              </m.div>
+              <h2 className="font-headline-md text-3xl  text-on-surface">No certifications found</h2>
               <p className="font-body-md text-lg text-text-muted">Try adjusting your search or filter.</p>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
-      </motion.section>
+      </m.section>
 
       <CardBuildSwarm
         storageKey="certifications"
@@ -163,7 +170,7 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
   const inView = useInView(ref, { once: true, margin: "-60px" });
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       layout
       variants={cardVariants}
@@ -172,7 +179,7 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
       transition={{ type: "spring", stiffness: 260, damping: 22, delay: (index % 3) * 0.05 }}
       className="w-full h-full"
     >
-      <motion.article
+      <m.article
         data-build-card
         className="bg-surface border-4 border-outline shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col group hover:-translate-y-2 hover:-translate-x-2 hover:shadow-[16px_16px_0px_0px_var(--shadow-color)] transition-all duration-200 h-full"
       >
@@ -213,12 +220,12 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
 
         {/* Content */}
         <div className="p-6 md:p-8 flex flex-col grow">
-          <h3
+          <h2
             data-build-part="title"
             className="font-headline-md text-2xl md:text-3xl text-on-surface mb-4  mt-2 leading-tight"
           >
             {cert.title}
-          </h3>
+          </h2>
 
           <p
             data-build-part="blurb"
@@ -234,7 +241,7 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t-4 border-outline pt-4 gap-4 sm:gap-0">
               <div className="flex items-center gap-3">
-                <motion.div
+                <m.div
                   className="w-10 h-10 rounded-full border-2 border-outline overflow-hidden bg-white shrink-0"
                   initial={{ scale: 0.4, y: 8 }}
                   animate={inView ? { scale: 1, y: 0 } : {}}
@@ -249,7 +256,7 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
                     decoding="async"
                     className="w-full h-full object-contain p-1"
                   />
-                </motion.div>
+                </m.div>
                 <span className="font-label-bold text-sm md:text-base  text-on-surface">
                   {cert.issuer}
                 </span>
@@ -280,8 +287,8 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
             )}
           </div>
         </div>
-      </motion.article>
-    </motion.div>
+      </m.article>
+    </m.div>
   );
 });
 
@@ -290,7 +297,7 @@ const CertCard = memo(function CertCard({ cert, index, onPreview }) {
 const ImagePreviewModal = memo(function ImagePreviewModal({ src, title, onClose }) {
   return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 md:p-8">
-      <motion.div
+      <m.div
         className="absolute inset-0 backdrop-blur-sm"
         style={{ background: "color-mix(in srgb, var(--color-background) 80%, transparent)" }}
         initial={{ opacity: 0 }}
@@ -298,7 +305,7 @@ const ImagePreviewModal = memo(function ImagePreviewModal({ src, title, onClose 
         exit={{ opacity: 0 }}
         onClick={onClose}
       />
-      <motion.div
+      <m.div
         className="relative z-10 border-8 border-outline shadow-[16px_16px_0px_0px_var(--shadow-color)] max-w-5xl w-full"
         style={{ background: "var(--color-surface)" }}
         role="dialog"
@@ -338,7 +345,7 @@ const ImagePreviewModal = memo(function ImagePreviewModal({ src, title, onClose 
             objectFit="contain"
           />
         </div>
-      </motion.div>
+      </m.div>
     </div>,
     document.body
   );

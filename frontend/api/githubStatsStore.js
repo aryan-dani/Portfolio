@@ -25,7 +25,7 @@ function rateLimitError() {
 
 async function fetchJson(path, token, { allow403 = false } = {}) {
   const res = await githubFetch(path, token);
-  if (res.status === 403) {
+  if (res.status === 403 || res.status === 429) {
     if (allow403) return null;
     throw rateLimitError();
   }
@@ -41,7 +41,7 @@ async function fetchStatsJson(path, token) {
   for (let attempt = 0; attempt < STATS_MAX_RETRIES; attempt += 1) {
     const res = await githubFetch(path, token);
     if (res.status === 200) return res.json();
-    if (res.status === 204 || res.status === 403) return null;
+    if (res.status === 204 || res.status === 403 || res.status === 429) return null;
     if (res.status === 202) {
       await sleep(STATS_RETRY_MS * (attempt + 1));
       continue;
@@ -62,7 +62,7 @@ async function fetchRepos(token) {
 
 async function fetchRepoLanguages(repo, token) {
   const res = await githubFetch(`/repos/${GITHUB_USER}/${repo.name}/languages`, token);
-  if (res.status === 403 || !res.ok) return {};
+  if (res.status === 403 || res.status === 429 || !res.ok) return {};
   return res.json();
 }
 
@@ -174,7 +174,9 @@ function computeStreak(contributions) {
   });
 
   const today = new Date();
-  for (let i = 0; i < 400; i += 1) {
+  const todayKey = today.toISOString().slice(0, 10);
+  const startOffset = (byDate.get(todayKey) || 0) > 0 ? 0 : 1;
+  for (let i = startOffset; i < 400; i += 1) {
     const d = new Date(today);
     d.setUTCDate(today.getUTCDate() - i);
     const key = d.toISOString().slice(0, 10);
@@ -282,7 +284,7 @@ export async function buildGitHubDashboard(token = getGitHubToken()) {
     .sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at))
     .slice(0, MAX_REPOS_FOR_ACTIVITY);
 
-  const langSample = publicRepos
+  const langSample = [...publicRepos]
     .sort((a, b) => b.stargazers_count - a.stargazers_count)
     .slice(0, LANG_REPO_SAMPLE);
 
@@ -293,20 +295,19 @@ export async function buildGitHubDashboard(token = getGitHubToken()) {
     })),
   );
 
-  const activityPairs = [];
-  for (const repo of activityRepos) {
-    activityPairs.push({
-      repo: repo.name,
-      commitActivity: await fetchStatsJson(
-        `/repos/${GITHUB_USER}/${repo.name}/stats/commit_activity`,
-        token,
-      ),
-      participation: await fetchStatsJson(
-        `/repos/${GITHUB_USER}/${repo.name}/stats/participation`,
-        token,
-      ),
-    });
-  }
+  const activityPairs = await Promise.all(
+    activityRepos.map(async (repo) => {
+      const [commitActivity, participation] = await Promise.all([
+        fetchStatsJson(`/repos/${GITHUB_USER}/${repo.name}/stats/commit_activity`, token),
+        fetchStatsJson(`/repos/${GITHUB_USER}/${repo.name}/stats/participation`, token),
+      ]);
+      return {
+        repo: repo.name,
+        commitActivity,
+        participation,
+      };
+    }),
+  );
 
   const dashboard = buildDashboardPayload(user, repos, activityPairs, calendar);
   dashboard.languages = aggregateLanguages(langsPairs);

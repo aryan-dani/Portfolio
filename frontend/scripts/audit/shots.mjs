@@ -41,6 +41,7 @@ async function context(browser, viewport, { visited = true, mobile = false } = {
     isMobile: mobile,
     hasTouch: mobile,
     deviceScaleFactor: 1,
+    ...(visited ? { reducedMotion: "reduce" } : {}),
   });
   await ctx.addInitScript((isVisited) => {
     try {
@@ -172,12 +173,15 @@ async function groundedFrames(browser, { name, path, viewport, mobile = false, d
     await page.screenshot({ path: join(OUT, `${name}-${String(at).padStart(4, "0")}.png`) });
     if (Math.abs(actual - at) > 25) console.log(name, `frame ${at} taken at ${actual}`);
   }
-  const state = await page.evaluate(() => ({
-    overlayGone: !document.querySelector(".gi"),
-    htmlClass: document.documentElement.className,
-    h1Opacity: getComputedStyle(document.querySelector("[data-intro-name-target]")).opacity,
-    visited: localStorage.getItem("portfolio_visited"),
-  }));
+  const state = await page.evaluate(() => {
+    const h1 = document.querySelector("[data-intro-name-target]");
+    return {
+      overlayGone: !document.querySelector(".gi"),
+      htmlClass: document.documentElement.className,
+      h1Opacity: h1 ? getComputedStyle(h1).opacity : null,
+      visited: localStorage.getItem("portfolio_visited"),
+    };
+  });
   console.log(name, JSON.stringify(state), errors.length ? `ERRORS: ${errors.join(" | ")}` : "");
   await ctx.close();
 }

@@ -29,7 +29,6 @@
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="language" content="English" />
-    <meta name="revisit-after" content="7 days" />
     <meta name="rating" content="general" />
     <meta name="geo.region" content="IN-MH" />
     <meta name="geo.placename" content="Pune, India" />
@@ -38,14 +37,13 @@
     <link rel="canonical" href="https://www.aryandani.com/" />
 
     <!-- Theme Color (light + dark) -->
-    <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#272727" media="(prefers-color-scheme: dark)" />
-    <meta name="msapplication-navbutton-color" content="#f5f5f5" />
+    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+    <meta name="msapplication-navbutton-color" content="#f8f7f4" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Aryan Dani" />
     <meta name="mobile-web-app-capable" content="yes" />
 
@@ -100,7 +98,19 @@
     <link
       rel="apple-touch-icon"
       sizes="180x180"
-      href="/favicons/apple-touch-icon.svg"
+      href="/favicons/apple-touch-icon.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/favicons/favicon-32x32.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="/favicons/favicon-16x16.png"
     />
     <link
       rel="icon"
@@ -108,19 +118,12 @@
       href="/favicons/favicon.svg"
     />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="shortcut icon" href="/favicons/favicon.svg" />
+    <link rel="shortcut icon" href="/favicons/favicon.ico" />
 
     <!-- Person + WebSite JSON-LD are injected once from seoConfig.buildBaseSchemas() -->
 
   </head>
   <body>
-    <!-- Skip to main content link for accessibility -->
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-[var(--color-primary-container)] focus:text-[var(--color-on-primary-container)] focus:border-4 focus:border-outline focus:px-4 focus:py-2 focus:font-bold focus:uppercase focus:shadow-[4px_4px_0px_0px_var(--shadow-color)]"
-    >
-      Skip to main content
-    </a>
     <div id="root"></div>
     <noscript>
       <div style="padding: 2rem; font-family: system-ui, sans-serif; text-align: center; max-width: 600px; margin: 0 auto;">
@@ -136,6 +139,6 @@
         </ul>
       </div>
     </noscript>
-    <script type="module" src="./src/main.jsx"></script>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

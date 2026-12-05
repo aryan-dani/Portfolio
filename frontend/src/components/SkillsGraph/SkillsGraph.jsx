@@ -134,8 +134,7 @@ function SvgGraph({ laidOut, edges, hoveredId, setHoveredId, onSkillClick, onPro
     <svg
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       className="mx-auto block w-full h-auto min-h-[320px] touch-manipulation"
-      role="img"
-      aria-label="Skills linked to projects"
+      aria-label="Interactive skills and projects graph"
       preserveAspectRatio="xMidYMid meet"
     >
       <title>Skills linked to projects</title>
@@ -175,12 +174,15 @@ function SvgGraph({ laidOut, edges, hoveredId, setHoveredId, onSkillClick, onPro
             className="cursor-none"
             onMouseEnter={() => setHoveredId(node.id)}
             onMouseLeave={() => setHoveredId(null)}
+            onFocus={() => setHoveredId(node.id)}
+            onBlur={() => setHoveredId(null)}
             onClick={() => {
               if (isSkill) onSkillClick(node.item);
               else onProjectClick(node.item.id);
             }}
             role="button"
             tabIndex={0}
+            aria-label={`${isSkill ? "Skill" : "Project"}: ${node.label}`}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();

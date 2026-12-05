@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
   FaGithub,
@@ -17,7 +17,7 @@ function Copyright() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <motion.section
+    <m.section
       className="flex flex-col gap-12 w-full pb-16"
       initial="hidden"
       animate="visible"
@@ -30,7 +30,7 @@ function Copyright() {
       />
 
       <div className="w-full">
-        <motion.div className="mb-12" variants={itemVariants}>
+        <m.div className="mb-12" variants={itemVariants}>
           <Link
             to="/"
             className="inline-flex items-center gap-3 bg-surface text-on-surface border-4 border-outline px-6 py-3 font-label-bold text-lg  shadow-[4px_4px_0px_0px_var(--shadow-color)] hover:translate-y-1 hover:translate-x-1 hover:shadow-none hover:bg-on-background hover:text-background transition-all cursor-none"
@@ -38,10 +38,10 @@ function Copyright() {
             <FaArrowLeft />
             <span>Back to Home</span>
           </Link>
-        </motion.div>
+        </m.div>
 
-        <motion.div className="flex flex-col gap-8" variants={itemVariants}>
-          <motion.div
+        <m.div className="flex flex-col gap-8" variants={itemVariants}>
+          <m.div
             className="bg-surface text-on-surface border-4 border-outline p-8 shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col items-start gap-4"
             variants={itemVariants}
           >
@@ -80,30 +80,30 @@ function Copyright() {
                 OTHER DEALINGS IN THE SOFTWARE.
               </p>
             </div>
-          </motion.div>
+          </m.div>
 
-          <motion.div
+          <m.div
             className="bg-surface text-on-surface border-4 border-outline p-8 shadow-[8px_8px_0px_0px_var(--shadow-color)] flex flex-col items-start gap-4"
             variants={itemVariants}
           >
-            <h3 className="font-headline-md text-3xl  border-b-4 border-outline pb-2 w-fit text-on-surface">
+            <h2 className="font-headline-md text-3xl  border-b-4 border-outline pb-2 w-fit text-on-surface">
               Attribution
-            </h3>
+            </h2>
             <p className="font-body-md text-lg text-on-surface-variant">
               This portfolio is designed and developed by{" "}
               <strong className="text-on-primary-container bg-primary-container px-2 border-2 border-outline shadow-[2px_2px_0px_0px_var(--shadow-color)] font-black">
                 Aryan Dani
               </strong>
             </p>
-          </motion.div>
+          </m.div>
 
-          <motion.div
+          <m.div
             className="bg-surface-variant border-4 border-outline p-8 shadow-[8px_8px_0px_0px_var(--shadow-color)]"
             variants={itemVariants}
           >
-            <h3 className="font-headline-md text-3xl  mb-6 text-on-surface">
+            <h2 className="font-headline-md text-3xl  mb-6 text-on-surface">
               Get in Touch
-            </h3>
+            </h2>
             <div className="flex flex-wrap gap-4">
               <a
                 href="https://github.com/aryan-dani"
@@ -131,10 +131,10 @@ function Copyright() {
                 <span>Email</span>
               </a>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       </div>
-    </motion.section>
+    </m.section>
   );
 }
 

@@ -19,7 +19,7 @@ const projectEntries = [
     category: "ai-ml",
     year: "2026",
     description: `Autonomous social concierge and Swiggy MCP orchestrator built for the Builders Club hackathon. A Next.js Concierge UI plus FastAPI/LangGraph backend stages Food, Instamart, and Dineout through 35 MCP tools, then pauses at a human-in-the-loop checkpoint before any write (book table, place food order, checkout). Groq llama-3.3-70b tool-calling, Google Calendar webhooks, and an AI sommelier drive the flow. Hosted demo uses mocked MCP. Independent POC, not affiliated with Swiggy.`,
-    image: "/Images/Projects/Swiggy_Nexus.png",
+    image: "/Images/Projects/Swiggy_Nexus.jpg",
     tags: ["LangGraph", "MCP", "FastAPI", "Next.js", "Groq", "HITL"],
     skillIds: [
       "python",
@@ -374,7 +374,7 @@ const projectEntries = [
     category: "ai-ml",
     year: "2025",
     description: `This capstone project showcases my ability to address real-world challenges through data-driven solutions. Using Python and essential libraries like NumPy, Pandas, and Scikit-learn, I analyzed a complex dataset to uncover actionable insights and develop predictive models.`,
-    image: "/Images/Projects/Data_Sceince_Capstone.jpg",
+    image: "/Images/Projects/Data_Science_Capstone.jpg",
     tags: [
       "Exploratory Data Analysis (EDA)",
       "Machine Learning",

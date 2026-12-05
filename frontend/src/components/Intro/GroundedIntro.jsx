@@ -282,7 +282,7 @@ const GroundedIntro = memo(function GroundedIntro() {
         if (phone) return;
         const member = CREW_AGENTS[i % CREW_AGENTS.length];
         const isDarkTheme = html.classList.contains("dark");
-        const isCrtTheme = html.classList.contains("crt-mode");
+        const isCrtTheme = html.classList.contains("crt");
         const accent = isCrtTheme
           ? member.accentCrt
           : isDarkTheme

@@ -1,19 +1,46 @@
 import { loadEnv } from "vite";
 
+const MAX_DEV_BODY_BYTES = 64 * 1024;
+
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let raw = "";
+    let bytes = 0;
+    let settled = false;
+
     req.on("data", (chunk) => {
+      if (settled) return;
+      bytes += chunk.length;
+      if (bytes > MAX_DEV_BODY_BYTES) {
+        settled = true;
+        const err = new Error("Payload too large");
+        err.status = 413;
+        req.destroy();
+        reject(err);
+        return;
+      }
       raw += chunk;
     });
     req.on("end", () => {
-      try {
-        resolve(raw ? JSON.parse(raw) : {});
-      } catch {
+      if (settled) return;
+      settled = true;
+      if (!raw) {
         resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        const err = new Error("Invalid JSON body");
+        err.status = 400;
+        reject(err);
       }
     });
-    req.on("error", reject);
+    req.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -82,7 +109,7 @@ export function apiChatDevPlugin() {
             }
             const body = await readJsonBody(req);
             await handleContactRequest(
-              { method: "POST", headers: req.headers, body },
+              { method: "POST", headers: req.headers, socket: req.socket, body },
               createMockResponse(res),
             );
           } catch (error) {
@@ -95,11 +122,11 @@ export function apiChatDevPlugin() {
           try {
             const body = ["POST", "DELETE"].includes(req.method) ? await readJsonBody(req) : {};
             await handleGuestbookRequest(
-              { method: req.method, headers: req.headers, body },
+              { method: req.method, headers: req.headers, socket: req.socket, body },
               createMockResponse(res),
             );
           } catch (error) {
-            sendJson(res, 500, { error: error.message || "Guestbook failed" });
+            sendJson(res, error.status || 500, { error: error.message || "Guestbook failed" });
           }
           return;
         }
@@ -113,7 +140,7 @@ export function apiChatDevPlugin() {
           return;
         }
 
-        if (path === "/api/frame-check" && req.method === "GET") {
+        if ((path === "/api/frame-check" || path === "/api/frameCheck") && req.method === "GET") {
           try {
             const query = Object.fromEntries(new URL(req.url, "http://localhost").searchParams);
             await handleFrameCheckRequest(
@@ -121,7 +148,7 @@ export function apiChatDevPlugin() {
               createMockResponse(res),
             );
           } catch (error) {
-            sendJson(res, 500, { embeddable: true, error: error.message || "Frame check failed" });
+            sendJson(res, 500, { embeddable: false, error: error.message || "Frame check failed" });
           }
           return;
         }
@@ -148,7 +175,7 @@ export function apiChatDevPlugin() {
         try {
           const body = await readJsonBody(req);
           await handleChatRequest(
-            { method: "POST", headers: req.headers, body },
+            { method: "POST", headers: req.headers, socket: req.socket, body },
             createMockResponse(res),
           );
         } catch (error) {

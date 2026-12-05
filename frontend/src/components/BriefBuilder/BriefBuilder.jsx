@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { BRIEF_AGENTS, BRIEF_CHIPS, getBriefChip } from "./briefOptions";
 import { trackActionClick, trackBriefSent, trackBriefStarted } from "../../utils/funnel";
 import { saveBriefPrefill } from "../../utils/briefPrefill";
@@ -146,7 +146,7 @@ const BriefBuilder = memo(function BriefBuilder({ className = "" }) {
           const hasValue = Boolean(filled[agent.id]);
           const show = agentsVisible;
           return (
-            <motion.div
+            <m.div
               key={agent.id}
               initial={false}
               animate={
@@ -167,7 +167,7 @@ const BriefBuilder = memo(function BriefBuilder({ className = "" }) {
               aria-hidden={!show}
             >
               {agent.label}
-            </motion.div>
+            </m.div>
           );
         })}
       </div>

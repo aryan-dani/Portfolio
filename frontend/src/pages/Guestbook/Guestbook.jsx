@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { usePageSEO } from "../../utils/seo";
 import { useAchievements } from "../../context/AchievementContext";
 import { formatRelativeTime } from "../../utils/githubApi";
@@ -8,15 +8,26 @@ import { containerVariants } from "../../utils/motionVariants";
 const LOCAL_KEY = "portfolio_guestbook_local";
 const TOKEN_KEY = "portfolio_guestbook_token";
 const OWNED_KEY = "portfolio_guestbook_owned";
-const BLOCKED = ["spam", "badword"];
+const BLOCKED_RE = /\b(?:spam|badword)\b/i;
+
+function makeFallbackToken() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `guest-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 function getOwnerToken() {
-  let token = localStorage.getItem(TOKEN_KEY);
-  if (!token) {
-    token = crypto.randomUUID();
-    localStorage.setItem(TOKEN_KEY, token);
+  try {
+    let token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      token = makeFallbackToken();
+      localStorage.setItem(TOKEN_KEY, token);
+    }
+    return token;
+  } catch {
+    return makeFallbackToken();
   }
-  return token;
 }
 
 function loadOwnedIds() {
@@ -28,15 +39,23 @@ function loadOwnedIds() {
 }
 
 function rememberOwnedId(id) {
-  const owned = loadOwnedIds();
-  owned.add(id);
-  localStorage.setItem(OWNED_KEY, JSON.stringify([...owned]));
+  try {
+    const owned = loadOwnedIds();
+    owned.add(id);
+    localStorage.setItem(OWNED_KEY, JSON.stringify([...owned]));
+  } catch {
+    /* ignore */
+  }
 }
 
 function forgetOwnedId(id) {
-  const owned = loadOwnedIds();
-  owned.delete(id);
-  localStorage.setItem(OWNED_KEY, JSON.stringify([...owned]));
+  try {
+    const owned = loadOwnedIds();
+    owned.delete(id);
+    localStorage.setItem(OWNED_KEY, JSON.stringify([...owned]));
+  } catch {
+    /* ignore */
+  }
 }
 
 function loadLocal() {
@@ -48,7 +67,11 @@ function loadLocal() {
 }
 
 function saveLocal(entries) {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(entries.slice(0, 40)));
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(entries.slice(0, 40)));
+  } catch {
+    /* ignore */
+  }
 }
 
 async function fetchGuestbook() {
@@ -136,10 +159,15 @@ const Guestbook = memo(function Guestbook() {
   const [removingId, setRemovingId] = useState(null);
 
   useEffect(() => {
+    let cancelled = false;
     fetchGuestbook().then(({ entries: data, localMode: offline }) => {
+      if (cancelled) return;
       setEntries(data);
       setLocalMode(offline);
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const submit = async (e) => {
@@ -147,7 +175,7 @@ const Guestbook = memo(function Guestbook() {
     const cleanName = name.trim().slice(0, 40);
     const cleanMsg = message.trim().slice(0, 140);
     if (!cleanName || !cleanMsg) return;
-    if (BLOCKED.some((w) => cleanMsg.toLowerCase().includes(w))) {
+    if (BLOCKED_RE.test(cleanMsg)) {
       setStatus("Message blocked.");
       return;
     }
@@ -185,18 +213,22 @@ const Guestbook = memo(function Guestbook() {
   };
 
   return (
-    <motion.section className="flex flex-col gap-10" initial="hidden" animate="visible" variants={containerVariants}>
+    <m.section className="flex flex-col gap-10" initial="hidden" animate="visible" variants={containerVariants}>
       <PageHeader title="Guestbook" description="Sign the wall. Leave a stamp. No coffee allowed." />
 
       <form onSubmit={submit} className="border-4 border-outline bg-surface p-5 shadow-[6px_6px_0_var(--shadow-color)] grid gap-3 max-w-xl">
+        <label htmlFor="guestbook-name" className="sr-only">Your name</label>
         <input
+          id="guestbook-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Your name"
           className="border-2 border-outline px-3 py-2 bg-surface-variant"
           maxLength={40}
         />
+        <label htmlFor="guestbook-message" className="sr-only">Guestbook message</label>
         <textarea
+          id="guestbook-message"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Message (140 chars)"
@@ -253,7 +285,7 @@ const Guestbook = memo(function Guestbook() {
           );
         })}
       </div>
-    </motion.section>
+    </m.section>
   );
 });
 

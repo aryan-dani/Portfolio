@@ -821,7 +821,7 @@ const CrewCompanion = memo(function CrewCompanion() {
           type="button"
           data-crew-dock-btn
           onClick={dockCrew}
-          className="fixed bottom-24 right-4 xl:bottom-5 xl:right-6 z-[70] hidden md:inline-flex items-center gap-2 border-2 border-outline bg-surface px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-on-surface shadow-[3px_3px_0_var(--shadow-color)] hover:bg-primary-container hover:text-on-primary-container transition-colors cursor-none"
+          className="fixed bottom-24 right-4 md:right-8 z-[70] hidden md:inline-flex items-center gap-2 border-2 border-outline bg-surface px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-on-surface shadow-[3px_3px_0_var(--shadow-color)] hover:bg-primary-container hover:text-on-primary-container transition-colors cursor-none"
           aria-label="Dock cursor crew"
         >
           <span className="inline-block h-2 w-2 bg-green-500 animate-pulse" aria-hidden="true" />

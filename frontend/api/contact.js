@@ -1,4 +1,5 @@
-import { createGuestbookRedis, getClientIp } from "./guestbookStore.js";
+import { createGuestbookRedis } from "./guestbookStore.js";
+import { enforceRateLimit, getClientIp, isValidEmail } from "./_shared.js";
 
 const CONTACT_EMAIL = "daniaryan212@gmail.com";
 const MAX_MESSAGE_LENGTH = 5000;
@@ -10,36 +11,18 @@ function stripNewlines(value) {
   return String(value || "").replace(/[\r\n]+/g, " ").trim();
 }
 
-function checkMemoryRateLimit(ip) {
-  const now = Date.now();
-  const key = ip || "unknown";
-  let entry = memoryRateLimits.get(key);
-  if (!entry || now > entry.resetAt) {
-    entry = { count: 0, resetAt: now + CONTACT_RATE_WINDOW_MS };
-    memoryRateLimits.set(key, entry);
-  }
-  entry.count += 1;
-  if (entry.count > CONTACT_RATE_LIMIT) {
-    const error = new Error("Too many messages. Try again later.");
-    error.status = 429;
-    throw error;
-  }
-}
-
 async function checkContactRateLimit(ip) {
-  const redis = createGuestbookRedis();
-  if (redis) {
-    const key = `contact:rate:${ip || "unknown"}`;
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, 3600);
-    if (count > CONTACT_RATE_LIMIT) {
-      const error = new Error("Too many messages. Try again later.");
-      error.status = 429;
-      throw error;
-    }
-    return;
-  }
-  checkMemoryRateLimit(ip);
+  const id = ip || "unknown";
+  await enforceRateLimit({
+    redis: createGuestbookRedis(),
+    redisKey: `contact:rate:${id}`,
+    ttlSeconds: 3600,
+    windowMs: CONTACT_RATE_WINDOW_MS,
+    limit: CONTACT_RATE_LIMIT,
+    memoryStore: memoryRateLimits,
+    memoryKey: id,
+    message: "Too many messages. Try again later.",
+  });
 }
 
 /**
@@ -67,6 +50,11 @@ export function buildContactPayload(body = {}) {
 
   if (!safeName || !safeEmail || !safeMessage) {
     const error = new Error("Name, email, and message are required.");
+    error.status = 400;
+    throw error;
+  }
+  if (!isValidEmail(safeEmail)) {
+    const error = new Error("Please enter a valid email address.");
     error.status = 400;
     throw error;
   }
@@ -140,20 +128,28 @@ export async function handleContactRequest(request, response) {
     });
   }
 
-  const resendResponse = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>",
-      to: [CONTACT_EMAIL],
-      reply_to: payload.safeEmail,
-      subject: `[Portfolio] ${payload.safeSubject} from ${payload.safeName}`,
-      text: payload.text,
-    }),
-  });
+  let resendResponse;
+  try {
+    resendResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.CONTACT_FROM_EMAIL || "Portfolio <onboarding@resend.dev>",
+        to: [CONTACT_EMAIL],
+        reply_to: payload.safeEmail,
+        subject: `[Portfolio] ${payload.safeSubject} from ${payload.safeName}`,
+        text: payload.text,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch {
+    return response.status(504).json({
+      error: "Email service timed out. Try again or write to daniaryan212@gmail.com.",
+    });
+  }
 
   const data = await resendResponse.json().catch(() => ({}));
   if (!resendResponse.ok) {

@@ -14,6 +14,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,svg,woff2}"],
+        globIgnores: ["**/*-{cyrillic,greek,vietnamese}*.woff2"],
         navigateFallback: "/index.html",
         // Never SPA-fallback static docs/assets - an iframe of /resume.pdf was
         // getting index.html (X-Frame-Options: DENY) and showing a blank viewer.
@@ -24,8 +25,9 @@ export default defineConfig({
           /^\/research-paper\.pdf(?:$|\?)/i,
           /^\/Images\//i,
           /^\/favicons\//i,
+          /^\/videos\//i,
           /^\/assets\//i,
-          /\.(?:pdf|xml|txt|json|png|jpe?g|webp|svg|ico|woff2?)$/i,
+          /\.(?:pdf|xml|txt|json|png|jpe?g|webp|avif|mp4|webm|tex|svg|ico|woff2?)$/i,
         ],
         runtimeCaching: [
           {
@@ -50,14 +52,6 @@ export default defineConfig({
             options: {
               cacheName: "research-pdf",
               expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-cache",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
         ],
@@ -99,20 +93,12 @@ export default defineConfig({
         drop_debugger: true,
         pure_funcs: ["console.log", "console.info", "console.debug"],
       },
-      mangle: {
-        safari10: true,
-      },
     },
     rollupOptions: {
       output: {
         manualChunks: {
-          "vendor-react": ["react", "react-dom"],
-          "vendor-router": ["react-router-dom"],
-          "vendor-motion": ["framer-motion"],
+          "vendor-react": ["react", "react-dom", "react-router-dom"],
           "vendor-lenis": ["lenis"],
-          // react-icons is intentionally excluded - it's tree-shakeable per icon set
-          // (react-icons/fa, react-icons/hi, etc.) and Vite handles splitting correctly.
-          "vendor-analytics": ["@vercel/analytics"],
         },
       },
     },

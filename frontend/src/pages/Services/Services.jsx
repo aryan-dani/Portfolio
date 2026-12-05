@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
  FaCheck,
  FaCopy,
@@ -216,6 +216,14 @@ const Services = memo(function Services() {
  showToast("Please select a project type.", "error");
  return;
  }
+ if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+ showToast("Please enter your name, email, and project brief.", "error");
+ return;
+ }
+ if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(formData.email.trim())) {
+ showToast("Please enter a valid email address.", "error");
+ return;
+ }
  setIsSubmitting(true);
 
  const payload = {
@@ -270,13 +278,13 @@ const Services = memo(function Services() {
  const webGallery = useMemo(() => getWebGallery(), []);
 
  return (
- <motion.section
+ <m.section
  className="flex flex-col gap-14 md:gap-20 w-full pb-8"
  initial={false}
  animate="visible"
  variants={containerVariants}
  >
- <motion.header
+ <m.header
  className="relative isolate overflow-hidden border-b-2 border-outline pb-8 mt-4 flex flex-col gap-5"
  variants={itemVariants}
  >
@@ -320,19 +328,37 @@ const Services = memo(function Services() {
  {AVAILABILITY.detail}
  </span>
  </p>
- </motion.header>
+ </m.header>
 
- <motion.div
+ <m.div
  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-2 border-outline bg-surface p-4 shadow-[4px_4px_0_0_var(--shadow-color)]"
  variants={itemVariants}
  >
- <div className="flex flex-wrap gap-2" role="tablist" aria-label="Services line">
+ <div
+ className="flex flex-wrap gap-2"
+ role="tablist"
+ aria-label="Services line"
+ onKeyDown={(e) => {
+ if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+ e.preventDefault();
+ const idx = SERVICES_TABS.findIndex((t) => t.id === activeTab);
+ const step = e.key === "ArrowRight" ? 1 : -1;
+ const next = SERVICES_TABS[(idx + step + SERVICES_TABS.length) % SERVICES_TABS.length];
+ if (next) {
+ setActiveTab(next.id);
+ document.getElementById(`services-tab-${next.id}`)?.focus();
+ }
+ }}
+ >
  {SERVICES_TABS.map((tab) => (
  <button
  key={tab.id}
+ id={`services-tab-${tab.id}`}
  type="button"
  role="tab"
  aria-selected={activeTab === tab.id}
+ aria-controls="services-tabpanel"
+ tabIndex={activeTab === tab.id ? 0 : -1}
  className={tabButtonClass(activeTab === tab.id)}
  onClick={() => setActiveTab(tab.id)}
  >
@@ -354,11 +380,17 @@ const Services = memo(function Services() {
  </button>
  ))}
  </div>
- </motion.div>
+ </m.div>
 
+ <div
+ id="services-tabpanel"
+ role="tabpanel"
+ aria-labelledby={`services-tab-${activeTab}`}
+ className="flex flex-col gap-12 md:gap-16"
+ >
  {activeTab === "ai" ? (
  <>
- <motion.section aria-labelledby="packages-heading" className="flex flex-col gap-6" variants={itemVariants}>
+ <m.section aria-labelledby="packages-heading" className="flex flex-col gap-6" variants={itemVariants}>
  <h2 id="packages-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  AI packages
  </h2>
@@ -409,9 +441,9 @@ const Services = memo(function Services() {
  <p className="font-body-md text-sm md:text-base border-2 border-outline bg-surface p-4 shadow-[4px_4px_0_0_var(--shadow-color)] w-full">
  {SERVICES_PRICE_NOTE}
  </p>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="proof-heading" className="flex flex-col gap-6" variants={itemVariants}>
+ <m.section aria-labelledby="proof-heading" className="flex flex-col gap-6" variants={itemVariants}>
  <h2 id="proof-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Proof you can open
  </h2>
@@ -476,9 +508,9 @@ const Services = memo(function Services() {
  </article>
  ))}
  </div>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="process-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="process-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="process-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  How I work
  </h2>
@@ -493,9 +525,9 @@ const Services = memo(function Services() {
  </li>
  ))}
  </ol>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="tech-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="tech-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="tech-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Technical approach
  </h2>
@@ -509,9 +541,9 @@ const Services = memo(function Services() {
  </li>
  ))}
  </ul>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="audience-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="audience-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="audience-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Who this is for
  </h2>
@@ -526,11 +558,11 @@ const Services = memo(function Services() {
  </article>
  ))}
  </div>
- </motion.section>
+ </m.section>
  </>
  ) : (
  <>
- <motion.section aria-labelledby="web-packages-heading" className="flex flex-col gap-6" variants={itemVariants}>
+ <m.section aria-labelledby="web-packages-heading" className="flex flex-col gap-6" variants={itemVariants}>
  <h2 id="web-packages-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Website packages
  </h2>
@@ -582,9 +614,9 @@ const Services = memo(function Services() {
  <p className="font-body-md text-sm md:text-base border-2 border-outline bg-surface p-4 shadow-[4px_4px_0_0_var(--shadow-color)] w-full">
  {SERVICES_PRICE_NOTE}
  </p>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="every-site-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="every-site-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="every-site-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  What you get with every site
  </h2>
@@ -599,9 +631,9 @@ const Services = memo(function Services() {
  </li>
  ))}
  </ul>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="web-process-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="web-process-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="web-process-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  How a website project works
  </h2>
@@ -632,18 +664,18 @@ const Services = memo(function Services() {
  <p className="font-body-md text-sm leading-snug">{WEB_COMMERCIAL.handover}</p>
  </article>
  </div>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="wix-heading" className="flex flex-col gap-4" variants={itemVariants}>
+ <m.section aria-labelledby="wix-heading" className="flex flex-col gap-4" variants={itemVariants}>
  <h2 id="wix-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  {WEB_WIX_NOTE.title}
  </h2>
  <p className="font-body-md text-sm md:text-base border-2 border-outline bg-surface p-4 shadow-[4px_4px_0_0_var(--shadow-color)] w-full leading-snug">
  {WEB_WIX_NOTE.body}
  </p>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="addons-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="addons-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="addons-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Optional add-ons
  </h2>
@@ -657,9 +689,9 @@ const Services = memo(function Services() {
  </li>
  ))}
  </ul>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="web-gallery-heading" className="flex flex-col gap-6" variants={itemVariants}>
+ <m.section aria-labelledby="web-gallery-heading" className="flex flex-col gap-6" variants={itemVariants}>
  <h2 id="web-gallery-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Live sites you can open
  </h2>
@@ -729,9 +761,9 @@ const Services = memo(function Services() {
  </article>
  ))}
  </div>
- </motion.section>
+ </m.section>
 
- <motion.section aria-labelledby="guides-heading" className="flex flex-col gap-4" variants={itemVariants}>
+ <m.section aria-labelledby="guides-heading" className="flex flex-col gap-4" variants={itemVariants}>
  <h2 id="guides-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  Short guides
  </h2>
@@ -747,11 +779,12 @@ const Services = memo(function Services() {
  </Link>
  ))}
  </div>
- </motion.section>
+ </m.section>
  </>
  )}
+ </div>
 
- <motion.section aria-labelledby="faq-heading" className="flex flex-col gap-5" variants={itemVariants}>
+ <m.section aria-labelledby="faq-heading" className="flex flex-col gap-5" variants={itemVariants}>
  <h2 id="faq-heading" className="font-headline-md text-2xl md:text-3xl normal-case border-b border-outline pb-2 w-fit">
  FAQ
  </h2>
@@ -768,9 +801,9 @@ const Services = memo(function Services() {
  </div>
  ))}
  </div>
- </motion.section>
+ </m.section>
 
- <motion.section
+ <m.section
  id="inquiry"
  ref={inquiryRef}
  aria-labelledby="inquiry-heading"
@@ -1030,7 +1063,7 @@ const Services = memo(function Services() {
  </div>
  </aside>
  </div>
- </motion.section>
+ </m.section>
 
  {showMobileCta && (
  <div
@@ -1062,7 +1095,7 @@ const Services = memo(function Services() {
  </Suspense>
  )}
 
- </motion.section>
+ </m.section>
  );
 });
 

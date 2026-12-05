@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { m, AnimatePresence } from "framer-motion";
 
 const ToastContext = createContext();
 
@@ -36,12 +36,13 @@ export function ToastProvider({ children }) {
       }
 
       const next = queueRef.current.shift();
+      activeToastRef.current = next;
       setActiveToast(next);
 
       clearTimeout(activeTimerRef.current);
       activeTimerRef.current = window.setTimeout(() => {
-        setActiveToast((curr) => (curr?.id === next.id ? null : curr));
         activeToastRef.current = null;
+        setActiveToast((curr) => (curr?.id === next.id ? null : curr));
         scheduleNext();
       }, next.duration);
     }, delay);
@@ -66,6 +67,11 @@ export function ToastProvider({ children }) {
       const title = options.title || getDefaultTitle(type);
       const dedupeKey = `${type}:${title}:${message}`;
       const now = Date.now();
+      if (recentKeysRef.current.size > 32) {
+        for (const [k, ts] of recentKeysRef.current.entries()) {
+          if (now - ts >= 2800) recentKeysRef.current.delete(k);
+        }
+      }
       const prevAt = recentKeysRef.current.get(dedupeKey) || 0;
       if (now - prevAt < 2800) return null;
       recentKeysRef.current.set(dedupeKey, now);
@@ -88,8 +94,8 @@ export function ToastProvider({ children }) {
         setActiveToast(toast);
         clearTimeout(activeTimerRef.current);
         activeTimerRef.current = window.setTimeout(() => {
-          setActiveToast((curr) => (curr?.id === id ? null : curr));
           activeToastRef.current = null;
+          setActiveToast((curr) => (curr?.id === id ? null : curr));
           scheduleNext();
         }, toast.duration);
       } else {
@@ -113,10 +119,14 @@ export function ToastProvider({ children }) {
 
   // Alias for backward compatibility
   const showToast = addToast;
-  const toasts = activeToast ? [activeToast] : [];
+  const toasts = useMemo(() => (activeToast ? [activeToast] : []), [activeToast]);
+  const value = useMemo(
+    () => ({ toasts, addToast, showToast, removeToast }),
+    [toasts, addToast, showToast, removeToast],
+  );
 
   return (
-    <ToastContext.Provider value={{ toasts, addToast, showToast, removeToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       <ToastContainer toasts={toasts} removeToast={removeToast} />
     </ToastContext.Provider>
@@ -158,7 +168,7 @@ function Toast({ toast, onClose }) {
   };
 
   return (
-    <motion.div
+    <m.div
       className={`toast toast--${toast.type}`}
       role="alert"
       initial={{ opacity: 0, y: -32, scale: 0.9 }}
@@ -174,7 +184,7 @@ function Toast({ toast, onClose }) {
       <button className="toast__close" onClick={onClose} aria-label="Close">
         ×
       </button>
-    </motion.div>
+    </m.div>
   );
 }
 

@@ -13,7 +13,7 @@ export function isMobileLiteDevice() {
 }
 
 export function isFinePointerDevice() {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined") return false;
   return window.matchMedia(FINE_POINTER_QUERY).matches;
 }
 

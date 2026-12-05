@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 // Illustration colors are fixed on purpose: Kuro is a character, not a themed surface.
 const OUTLINE = "#131316";
@@ -44,7 +44,7 @@ export const KuroTail = memo(function KuroTail({ wagging = false, flick = 0, ani
   const fill = robot ? ROBOT_PANEL : FUR_EAR;
   const swing = animated ? [0, 26, -6, 26, 0] : 0;
   return (
-    <motion.span
+    <m.span
       key={wagging ? "wag" : `flick-${flick}`}
       aria-hidden="true"
       className="absolute left-[74%] bottom-[16%] block h-[22px] w-[8px] border-2 border-[#131316]"
@@ -81,7 +81,7 @@ export const KuroFace = memo(function KuroFace({
   const highlight = robot ? "#0a120a" : "#fff";
 
   return (
-    <motion.svg
+    <m.svg
       viewBox="18 6 60 56"
       width={size}
       height={size}
@@ -117,7 +117,7 @@ export const KuroFace = memo(function KuroFace({
         </>
       )}
 
-      <motion.g
+      <m.g
         style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
         animate={
           launching
@@ -134,8 +134,8 @@ export const KuroFace = memo(function KuroFace({
       >
         <rect x="21" y="14" width="11" height="20" fill={ear} stroke={OUTLINE} strokeWidth="2" />
         {robot && <rect x="24" y="18" width="5" height="8" fill={ROBOT_LED} opacity="0.85" />}
-      </motion.g>
-      <motion.g
+      </m.g>
+      <m.g
         style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
         animate={
           launching
@@ -152,7 +152,7 @@ export const KuroFace = memo(function KuroFace({
       >
         <rect x="64" y="14" width="11" height="20" fill={ear} stroke={OUTLINE} strokeWidth="2" />
         {robot && <rect x="67" y="18" width="5" height="8" fill={ROBOT_LED} opacity="0.85" />}
-      </motion.g>
+      </m.g>
 
       <rect x="28" y="20" width="40" height="36" fill={body} stroke={OUTLINE} strokeWidth="2.5" />
       {robot && (
@@ -185,7 +185,7 @@ export const KuroFace = memo(function KuroFace({
           <polyline points="54,36 59,31 64,36" fill="none" stroke={robot ? ROBOT_LED : OUTLINE} strokeWidth="2.25" strokeLinejoin="miter" strokeLinecap="square" />
         </>
       ) : (
-        <motion.g
+        <m.g
           animate={thinking ? { opacity: 1 } : { scaleY: [1, 1, 0.08, 1, 1] }}
           transition={
             thinking
@@ -196,7 +196,7 @@ export const KuroFace = memo(function KuroFace({
         >
           <rect x="31" y="27" width="12" height="12" fill={eyeFill} stroke={OUTLINE} strokeWidth="2" />
           <rect x="53" y="27" width="12" height="12" fill={eyeFill} stroke={OUTLINE} strokeWidth="2" />
-          <motion.g
+          <m.g
             animate={
               launching
                 ? { x: 3, y: -2 }
@@ -212,14 +212,14 @@ export const KuroFace = memo(function KuroFace({
               <rect x="36" y="32" width="2" height="2" fill={highlight} />
               <rect x="58" y="32" width="2" height="2" fill={highlight} />
             </g>
-          </motion.g>
-        </motion.g>
+          </m.g>
+        </m.g>
       )}
 
       {/* Tiny planes shooting from the eyes on launch / sucking in on absorb */}
       {(launching || absorbing) && (
         <>
-          <motion.path
+          <m.path
             d="M34 30 L44 26 L38 36 Z"
             fill="#f8f7f4"
             stroke={OUTLINE}
@@ -236,7 +236,7 @@ export const KuroFace = memo(function KuroFace({
             }
             transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
           />
-          <motion.path
+          <m.path
             d="M56 30 L66 26 L60 36 Z"
             fill="#f8f7f4"
             stroke={OUTLINE}
@@ -268,7 +268,7 @@ export const KuroFace = memo(function KuroFace({
           ?
         </text>
       )}
-    </motion.svg>
+    </m.svg>
   );
 });
 

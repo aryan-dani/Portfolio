@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -6,9 +6,13 @@ import {
   Navigate,
   useLocation,
 } from "react-router-dom";
-import { AnimatePresence, motion, MotionConfig, LazyMotion, domAnimation } from "framer-motion";
+import { AnimatePresence, m, MotionConfig, LazyMotion } from "framer-motion";
+
+const loadMotionFeatures = () =>
+  import("./utils/motionFeatures").then((mod) => mod.default);
 import { pageVariants } from "./utils/motionVariants";
 import { scrollToTopImmediate } from "./utils/smoothScroll";
+import { FINE_POINTER_QUERY } from "./utils/device";
 import { SITE_ROUTES, PAGE_IMPORTS } from "./config/routes";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -111,7 +115,7 @@ function PageTransition({ children, isFirstRender, skipMotion }) {
   }
 
   return (
-    <motion.div
+    <m.div
       variants={pageVariants}
       initial={isFirstRender ? false : "initial"}
       animate="animate"
@@ -119,7 +123,7 @@ function PageTransition({ children, isFirstRender, skipMotion }) {
       className="w-full flex flex-col grow"
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -141,7 +145,8 @@ function AnimatedRoutes() {
 
   useEffect(() => {
     scrollToTopImmediate();
-    requestAnimationFrame(scrollToTopImmediate);
+    const rafId = requestAnimationFrame(scrollToTopImmediate);
+    return () => cancelAnimationFrame(rafId);
   }, [location.pathname]);
 
   const isFirstRender = isFirstRenderRef.current;
@@ -228,11 +233,11 @@ function AnimatedRoutes() {
 
 function CustomCursorGate() {
   const [enabled, setEnabled] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches,
+    () => typeof window !== "undefined" && window.matchMedia(FINE_POINTER_QUERY).matches,
   );
 
   useEffect(() => {
-    const media = window.matchMedia("(pointer: fine)");
+    const media = window.matchMedia(FINE_POINTER_QUERY);
     const onChange = (event) => setEnabled(event.matches);
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
@@ -278,16 +283,18 @@ function chooseIntro() {
  * Film: ?intro=1 only (lazy-loaded so normal visits never pay for the video).
  */
 function BootIntro() {
-  const [kind] = useState(() => {
-    const chosen = chooseIntro();
-    if (chosen === "grounded") {
+  const [kind, setKind] = useState(() => chooseIntro());
+  const [Film, setFilm] = useState(null);
+  const [replayPending, setReplayPending] = useState(false);
+
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    if (kind === "grounded") {
       document.documentElement.classList.add("intro-v2-playing");
-    } else if (chosen === "skip") {
+    } else if (kind === "skip") {
       document.documentElement.classList.add("intro-mark-ready");
     }
-    return chosen;
-  });
-  const [Film, setFilm] = useState(null);
+  }, [kind]);
 
   useEffect(() => {
     if (kind === "skip") {
@@ -296,21 +303,42 @@ function BootIntro() {
   }, [kind]);
 
   useEffect(() => {
+    const onReplay = () => {
+      setKind("film");
+      setReplayPending(true);
+    };
+    window.addEventListener("replay-intro", onReplay);
+    return () => window.removeEventListener("replay-intro", onReplay);
+  }, []);
+
+  useEffect(() => {
     if (kind !== "film") return undefined;
     let cancelled = false;
-    import("./components/PageLoader/PageLoader").then((mod) => {
-      if (!cancelled) setFilm(() => mod.default);
-    });
+    import("./components/PageLoader/PageLoader")
+      .then((mod) => {
+        if (cancelled) return;
+        setFilm(() => mod.default);
+      })
+      .catch(() => {
+        if (!cancelled) setKind("skip");
+      });
     return () => {
       cancelled = true;
     };
   }, [kind]);
 
+  useEffect(() => {
+    if (replayPending && Film) {
+      setReplayPending(false);
+      window.dispatchEvent(new CustomEvent("replay-intro"));
+    }
+  }, [Film, replayPending]);
+
   if (kind === "grounded") {
     return <GroundedIntro />;
   }
   if (kind === "film") {
-    return Film ? <Film /> : null;
+    return Film ? <Film forceIntro /> : null;
   }
   return null;
 }
@@ -323,10 +351,9 @@ function App() {
 
   return (
     // MotionConfig with reducedMotion="user" respects OS prefers-reduced-motion.
-    // LazyMotion + domAnimation loads a smaller feature set async (~15KB gzip savings).
-    // Follow-up: migrate motion → m and enable `strict` for stronger tree-shaking.
+    // LazyMotion + async domMax with `strict` keeps layout/gesture engine in an async chunk.
     <MotionConfig reducedMotion="user">
-      <LazyMotion features={domAnimation}>
+      <LazyMotion features={loadMotionFeatures} strict>
         <OuterProviders>
           <NoiseOverlay />
           <CustomCursorGate />
@@ -338,15 +365,17 @@ function App() {
             <AchievementProvider>
               <SiteIdleProvider>
                 <HackModeListener />
-                <Suspense fallback={null}>
-                  {mountNonCriticalEnhancements && (
-                    <>
-                      <EasterEggs />
-                      <DevTools />
-                    </>
-                  )}
-                  <ChatWidget />
-                </Suspense>
+                <ErrorBoundary fallback={null}>
+                  <Suspense fallback={null}>
+                    {mountNonCriticalEnhancements && (
+                      <>
+                        <EasterEggs />
+                        <DevTools />
+                      </>
+                    )}
+                    <ChatWidget />
+                  </Suspense>
+                </ErrorBoundary>
                 <BackToTop />
                 <SiteBrowser />
                 <Layout>
